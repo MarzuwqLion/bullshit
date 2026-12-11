@@ -1,0 +1,404 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-alt: #1f2430;
+  --border: #2a3040;
+  --text: #eef1f6;
+  --muted: #98a2b3;
+  --accent: #3b82f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.app-shell {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.app-header {
+  margin-bottom: 1.75rem;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.input-card,
+.overall-card,
+.claim-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tab {
+  background: var(--surface-alt);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.text-input {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.upload-area {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.screenshot-preview {
+  max-height: 280px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.error-banner {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.form-actions {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.primary-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.65rem 1.35rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pipeline-status {
+  margin: 0.85rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.report-section {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.overall-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.overall-top h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.8rem;
+}
+
+.eyebrow {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.overall-summary {
+  margin: 0.85rem 0 0;
+  color: var(--text);
+}
+
+.provenance-meta {
+  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.extracted-box {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.85rem;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: #93c5fd;
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.extracted-text {
+  margin: 0.65rem 0 0;
+  padding: 0.75rem;
+  background: var(--bg);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.claims-section h3 {
+  margin: 0 0 0.9rem;
+}
+
+.claims-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.claim-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.claim-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.claim-text {
+  margin: 0 0 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.metric-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+
+.score-bar {
+  height: 8px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.score-bar-lg {
+  height: 10px;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.sufficiency-fill {
+  background: #60a5fa;
+}
+
+.tier-badge {
+  display: inline-block;
+  border-radius: 999px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tier-sm {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.65rem;
+}
+
+.tier-lg {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.9rem;
+}
+
+.tier-verified {
+  background: #16a34a;
+  color: #fff;
+}
+
+.tier-mostly_true {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.tier-mixed {
+  background: #eab308;
+  color: #422006;
+}
+
+.tier-misleading {
+  background: #f97316;
+  color: #fff;
+}
+
+.tier-false {
+  background: #dc2626;
+  color: #fff;
+}
+
+.tier-unverified {
+  background: #64748b;
+  color: #fff;
+}
+
+.claim-reasoning {
+  margin: 0 0 1rem;
+  color: #d0d7e2;
+  font-size: 0.93rem;
+}
+
+.sources-section h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sources-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.source-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+}
+
+.source-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.source-top a {
+  color: #93c5fd;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.source-top a:hover {
+  text-decoration: underline;
+}
+
+.source-domain {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.stance-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.stance-supports {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.stance-refutes {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.stance-context {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.source-snippet {
+  margin: 0.4rem 0 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.empty-sources,
+.empty-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
