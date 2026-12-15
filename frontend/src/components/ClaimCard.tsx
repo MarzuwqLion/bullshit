@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import type { ClaimVerdict } from "../types";
 import { TierBadge } from "./TierBadge";
 
@@ -7,7 +7,13 @@ interface ClaimCardProps {
 }
 
 export const ClaimCard: React.FC<ClaimCardProps> = ({ claim }) => {
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [expandedSnippets, setExpandedSnippets] = useState<Record<string, boolean>>({});
   const sufficiencyPct = Math.round(claim.evidence_sufficiency * 100);
+
+  const toggleSnippet = (url: string) => {
+    setExpandedSnippets((prev) => ({ ...prev, [url]: !prev[url] }));
+  };
 
   return (
     <article className="claim-card">
@@ -49,26 +55,56 @@ export const ClaimCard: React.FC<ClaimCardProps> = ({ claim }) => {
       <p className="claim-reasoning">{claim.reasoning}</p>
 
       <div className="sources-section">
-        <h4>Verified Sources ({claim.sources.length})</h4>
         {claim.sources.length === 0 ? (
           <p className="empty-sources">No verified sources cited.</p>
         ) : (
-          <ul className="sources-list">
-            {claim.sources.map((src) => (
-              <li key={src.url} className="source-item">
-                <div className="source-top">
-                  <span className={`stance-tag stance-${src.stance}`}>
-                    {src.stance}
-                  </span>
-                  <a href={src.url} target="_blank" rel="noreferrer">
-                    {src.title || src.domain || src.url}
-                  </a>
-                  {src.domain && <span className="source-domain">{src.domain}</span>}
-                </div>
-                {src.snippet && <p className="source-snippet">{src.snippet}</p>}
-              </li>
-            ))}
-          </ul>
+          <>
+            <button
+              type="button"
+              className="sources-toggle"
+              aria-expanded={sourcesOpen}
+              onClick={() => setSourcesOpen((prev) => !prev)}
+            >
+              <span>Verified sources ({claim.sources.length})</span>
+              <span className="toggle-chevron" aria-hidden="true">
+                {sourcesOpen ? "▲" : "▼"}
+              </span>
+            </button>
+
+            {sourcesOpen && (
+              <ul className="sources-list">
+                {claim.sources.map((src) => {
+                  const snippetOpen = Boolean(expandedSnippets[src.url]);
+                  return (
+                    <li key={src.url} className="source-item">
+                      <div className="source-top">
+                        <span className={`stance-tag stance-${src.stance}`}>
+                          {src.stance}
+                        </span>
+                        <a href={src.url} target="_blank" rel="noreferrer">
+                          {src.title || src.domain || src.url}
+                        </a>
+                        {src.domain && <span className="source-domain">{src.domain}</span>}
+                        {src.snippet && (
+                          <button
+                            type="button"
+                            className="excerpt-toggle"
+                            aria-expanded={snippetOpen}
+                            onClick={() => toggleSnippet(src.url)}
+                          >
+                            {snippetOpen ? "Hide context" : "Context"}
+                          </button>
+                        )}
+                      </div>
+                      {src.snippet && snippetOpen && (
+                        <p className="source-snippet">{src.snippet}</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </div>
     </article>

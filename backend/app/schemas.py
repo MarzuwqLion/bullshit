@@ -124,8 +124,8 @@ class GroundedExplanation(BaseModel):
         ...,
         min_length=1,
         description=(
-            "Concise 1-3 sentence explanation strictly citing only the provided source URLs "
-            "and aligning with the given truth score and tier."
+            "Ultra-concise 1-2 sentence verdict rationale (under 35 words) grounded in the "
+            "provided sources without repeating source context verbatim."
         ),
     )
     cited_urls: list[str] = Field(

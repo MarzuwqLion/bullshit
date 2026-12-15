@@ -7,6 +7,7 @@ import httpx
 
 from app.config import Settings, get_settings
 from app.prompts import (
+    JEV_SOURCE_STANCE_CRITERIA,
     build_jev_checkability_instruction,
     build_jev_source_stance_instruction,
     build_jev_sufficiency_instruction,
@@ -36,7 +37,7 @@ class JevClient:
         if not self.settings.typesafe_api_key:
             raise ValueError("TYPESAFE_API_KEY is required to call TypeSafe Jev.")
 
-        url = f"{self.settings.typesafe_api_base_url.rstrip('/')}/models"
+        url = f"{self.settings.typesafe_api_base_url.rstrip('/')}/systemone"
         payload = {
             "model": self.settings.jev_model,
             "state": state,
@@ -130,7 +131,7 @@ class JevClient:
             questions[f"source_{idx}_stance"] = {
                 "type": "choice",
                 "instructions": build_jev_source_stance_instruction(idx),
-                "options": ["supports", "refutes", "context", "irrelevant"],
+                "criteria": JEV_SOURCE_STANCE_CRITERIA,
             }
 
         answers = await self.query(state=state, questions=questions)

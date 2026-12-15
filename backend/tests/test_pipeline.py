@@ -21,7 +21,7 @@ from app.schemas import (
     VerdictTier,
     VerificationReport,
 )
-from app.services.jev_client import apply_temperature_scaling
+from app.services.jev_client import JevClient, apply_temperature_scaling
 
 
 class FakeVisionTranscriber:
@@ -431,3 +431,70 @@ def test_fastapi_endpoints_return_valid_schema() -> None:
         assert bad_type_res.status_code == 400
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_jev_client_uses_systemone_endpoint_and_choice_criteria(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, Any] = {}
+
+    class _MockResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {
+                "model": "jev-latest",
+                "answers": {
+                    "evidence_sufficient": {"type": "noul", "noul": 0.9},
+                    "claim_truth": {"type": "noul", "noul": 0.85},
+                    "source_0_stance": {
+                        "type": "choice",
+                        "choice": "supports",
+                        "confidence": 0.95,
+                        "probabilities": {"supports": 0.95, "refutes": 0.05},
+                    },
+                },
+            }
+
+    class _MockAsyncClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> _MockAsyncClient:
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+        async def post(
+            self, url: str, json: dict[str, Any], headers: dict[str, str]
+        ) -> _MockResponse:
+            captured["url"] = url
+            captured["json"] = json
+            captured["headers"] = headers
+            return _MockResponse()
+
+    monkeypatch.setattr("app.services.jev_client.httpx.AsyncClient", _MockAsyncClient)
+
+    client = JevClient(
+        Settings(typesafe_api_key="test-key", typesafe_api_base_url="https://api.typesafe.ai/v1")
+    )
+    ev = [
+        EvidenceItem(
+            url="https://example.org/a",
+            title="Example",
+            domain="example.org",
+            snippet="Confirms claim.",
+        )
+    ]
+    res = await client.evaluate_claim("Water is H2O.", ev, "2026-12-14")
+
+    assert captured["url"] == "https://api.typesafe.ai/v1/systemone"
+    stance_q = captured["json"]["questions"]["source_0_stance"]
+    assert stance_q["type"] == "choice"
+    assert "criteria" in stance_q and "options" not in stance_q
+    assert set(stance_q["criteria"].keys()) == {"supports", "refutes", "context", "irrelevant"}
+    assert res.claim_truth == 0.85
+    assert res.source_stances[0].choice == "supports"

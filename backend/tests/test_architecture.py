@@ -144,7 +144,7 @@ def test_inline_url_sanitizer_redacts_unverified_links() -> None:
 
 def test_golden_eval_dataset_is_well_formed() -> None:
     data = json.loads(GOLDEN_EVALS_PATH.read_text(encoding="utf-8"))
-    assert "cases" in data and len(data["cases"]) >= 10
+    assert "cases" in data and len(data["cases"]) >= 20
     seen_ids: set[str] = set()
     for case in data["cases"]:
         assert case["id"] not in seen_ids
@@ -152,3 +152,12 @@ def test_golden_eval_dataset_is_well_formed() -> None:
         assert case["input_type"] in {"text", "screenshot"}
         assert isinstance(case["input"], str) and case["input"].strip()
         assert case["expected_overall_tier"]
+
+    pairs = data.get("symmetry_pairs", [])
+    assert len(pairs) >= 3
+    for pair in pairs:
+        assert pair["id"] not in seen_ids
+        seen_ids.add(pair["id"])
+        assert pair["kind"] in {"polarity", "framing_invariance"}
+        assert isinstance(pair["input_a"], str) and pair["input_a"].strip()
+        assert isinstance(pair["input_b"], str) and pair["input_b"].strip()

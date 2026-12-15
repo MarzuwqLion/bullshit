@@ -8,7 +8,7 @@ interface ReportViewProps {
 }
 
 export const ReportView: React.FC<ReportViewProps> = ({ report }) => {
-  const [showExtracted, setShowExtracted] = useState(report.input_type === "screenshot");
+  const [showExtracted, setShowExtracted] = useState(false);
 
   return (
     <section className="report-section">
