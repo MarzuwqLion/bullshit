@@ -13,14 +13,14 @@
 
 ## Decision
 
-1. Implement the full 4-stage verification engine in `frontend/functions/_lib/` and expose `/api/health`, `/api/verify/text`, and `/api/verify/image` via `frontend/functions/api/`, preserving all invariants from ADR-001 through ADR-003.
-2. Enforce three anti-catastrophe guardrails programmatically in `frontend/functions/_lib/workflow.ts` and `domainPolicy.ts`:
+1. Implement the full 4-stage verification engine in `app/functions/_lib/` and expose `/api/health`, `/api/verify/text`, and `/api/verify/image` via `app/functions/api/`, preserving all invariants from ADR-001 through ADR-003.
+2. Enforce three anti-catastrophe guardrails programmatically in `app/functions/_lib/workflow.ts` and `domainPolicy.ts`:
    - **Asymmetric overall verdict cap:** If any claim is `FALSE`, cap `overall_score <= 39` (`MISLEADING` or `FALSE`); if any claim is `MISLEADING`, cap `overall_score <= 59`.
    - **Domain blocklist & corroboration cap:** Exclude satire/social-echo domains (`BLOCKED_DOMAINS`) from Tavily queries and post-retrieval filtering, and require either `>= 2` distinct non-blocked domains or `>= 1` high-trust domain (`.gov`, `.edu`, wire/fact-check/official docs) to award `VERIFIED (80+)`; otherwise cap at `79` (`MOSTLY_TRUE`).
    - **Longer excerpts & debunk-aware prompts:** Capture up to `1800` characters per snippet and explicitly instruct Jev that articles quoting rumors to debunk them refute the claim.
-3. Add a live evaluation runner (`frontend/scripts/run-evals.ts`) against `evals/golden_cases.json` measuring Pass Rate, **Catastrophic Error Rate (CER)**, Abstention Accuracy, and Brier Score.
+3. Add a live evaluation runner (`app/scripts/run-evals.ts`) against `evals/golden_cases.json` measuring Pass Rate, **Catastrophic Error Rate (CER)**, Abstention Accuracy, and Brier Score.
 
 ## Consequences
 
-- The entire site deploys to Cloudflare Pages (`Root directory: frontend`, `Build command: npm run build`, `Output directory: dist`) using only environment secrets (`OPENAI_API_KEY`, `TAVILY_API_KEY`, `TYPESAFE_API_KEY`).
-- Mechanical Vitest tests in `frontend/functions/_lib/pipeline.test.ts` enforce every anti-catastrophe guardrail in CI.
+- The entire site deploys to Cloudflare Pages (`Root directory: app`, `Build command: npm run build`, `Output directory: dist`) using only environment secrets (`OPENAI_API_KEY`, `TAVILY_API_KEY`, `TYPESAFE_API_KEY`).
+- Mechanical Vitest tests in `app/functions/_lib/pipeline.test.ts` enforce every anti-catastrophe guardrail in CI.

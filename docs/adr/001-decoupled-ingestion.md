@@ -1,7 +1,7 @@
 # ADR-001: Decoupled Ingestion Layer
 
 - **Status:** Accepted
-- **Date:** 2026-12-11
+- **Date:** 2026-12-11 (paths updated for the Cloudflare-only runtime in ADR-006)
 
 ## Context
 
@@ -9,10 +9,10 @@ Users submit both raw text and screenshots of social media posts, articles, or h
 
 ## Decision
 
-Isolate all input ingestion inside `backend/app/ingestion/extractor.py` behind pure extraction functions (`extract_from_text`, `extract_from_image`) that produce an `ExtractedInput` contract. The ingestion package is strictly forbidden from importing verification graph nodes, search clients, or Jev scoring clients.
+Isolate all input ingestion inside `app/functions/_lib/ingestion.ts` behind pure extraction functions (`extractFromText`, `extractFromImage`) that produce an `ExtractedInput` contract. Ingestion is strictly forbidden from importing the workflow, search clients, or Jev scoring clients, and never evaluates truthfulness.
 
 ## Consequences
 
-- Both text and screenshot inputs converge onto the exact same deterministic LangGraph pipeline.
+- Both text and screenshot inputs converge onto the exact same deterministic pipeline.
 - Prompt-injection or UI noise in a screenshot is normalized before claim atomization and can be inspected independently via `VerificationReport.extracted_text`.
-- Enforced mechanically by `backend/tests/test_architecture.py`.
+- Enforced mechanically by `app/functions/_lib/pipeline.test.ts`.

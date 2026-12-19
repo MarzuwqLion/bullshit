@@ -1,0 +1,44 @@
+name = "bullshit"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[vars]
+OPENAI_MODEL = "gpt-4o"
+OPENAI_VISION_MODEL = "gpt-4o"
+TYPESAFE_API_BASE_URL = "https://api.typesafe.ai/v1"
+JEV_MODEL = "jev-latest"
+JEV_TEMPERATURE = "1.0"
+MAX_CLAIMS = "8"
+TAVILY_MAX_RESULTS = "5"
+EVIDENCE_SUFFICIENCY_THRESHOLD = "0.5"
+CHECKABILITY_THRESHOLD = "0.5"
+UNVERIFIED_MAX_SCORE = "25"
+
+# Optional independent review. Set REVIEW_API_KEY as a Pages secret.
+# REVIEW_MODEL = "your-review-model"
+# REVIEW_BASE_URL = "https://api.openai.com/v1"
+
+# Optional label-only calibration events. A bound Analytics Engine dataset is
+# preferred; TELEMETRY = "console" writes to Workers Logs instead (enable
+# observability too). The dataset's column order is defined in functions/_lib/telemetry.ts.
+# TELEMETRY = "console"
+# [[analytics_engine_datasets]]
+# binding = "TELEMETRY_DATASET"
+# dataset = "bullshit_claims"
+
+# Optional per-client rate limit on the paid /api/verify routes. Deploy
+# workers/rateLimiter.ts first (see workers/README.md), then bind it here.
+# [[services]]
+# binding = "RATE_LIMITER"
+# service = "bullshit-rate-limiter"
+
+# Optional public library. Use a separate database and index for previews.
+# [[d1_databases]]
+# binding = "CLAIMS_DB"
+# database_name = "bullshit-claims"
+# database_id = "replace-with-your-d1-id"
+# migrations_dir = "migrations"
+
+# [[vectorize]]
+# binding = "CLAIMS_INDEX"
+# index_name = "bullshit-claims"

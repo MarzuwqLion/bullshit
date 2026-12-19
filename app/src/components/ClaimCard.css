@@ -1,0 +1,90 @@
+.verdict,
+.finding-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.verdict {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.reason {
+  line-height: 1.7;
+  color: #30394a;
+}
+.citation {
+  display: inline-block;
+  min-width: 26px;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+.evidence {
+  padding: 15px 18px 6px;
+  background: #f6f8fc;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+.byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  gap: 6px 12px;
+  font-size: 0.82rem;
+}
+.stance {
+  font-weight: 800;
+}
+.stance.supports {
+  color: #076346;
+}
+.stance.refutes {
+  color: #ac1726;
+}
+.evidence a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  padding: 9px 0;
+  text-decoration: none;
+}
+.evidence a span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.evidence a:hover,
+.excerpt summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.finding-actions {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.excerpt,
+.more {
+  color: var(--muted);
+  padding: 0;
+  border: none;
+}
+.excerpt summary {
+  font-size: 0.84rem;
+}
+.excerpt blockquote {
+  white-space: pre-wrap;
+  font-size: 0.91rem;
+  color: var(--ink);
+}
+
+@media (max-width: 540px) {
+  .evidence {
+    padding: 12px 12px 4px;
+  }
+  .verdict {
+    flex-wrap: wrap;
+  }
+}

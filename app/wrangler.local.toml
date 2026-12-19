@@ -1,0 +1,9 @@
+# Local migration target for the Pages emulator only. Not a deployment config.
+name = "bullshit-local"
+compatibility_date = "2026-02-26"
+
+[[d1_databases]]
+binding = "CLAIMS_DB"
+database_name = "local-claims"
+database_id = "local-claims"
+migrations_dir = "migrations"

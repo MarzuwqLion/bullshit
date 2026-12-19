@@ -1,0 +1,24 @@
+{
+  "task_sha256":"03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11",
+  "provider":"synthetic-control",
+  "model":"abstain-on-every-claim",
+  "run_id":"synthetic-abstain-v1",
+  "recorded_at":"2026-12-17T23:14:24.000Z",
+  "settings":{"fixture":"Constructed control with fixed atoms and perfect transcription, no provider calls"},
+  "predictions":[
+    {"id":"image","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,"transcript":"The Moon orbits Earth.",
+      "claims":[{"text":"The Moon orbits Earth.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
+    {"id":"swap","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,
+      "claims":[{"text":"The Webb telescope launched on December 25, 2022.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
+    {"id":"context","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,
+      "claims":[{"text":"My neighbor bought a telescope last Tuesday.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
+    {"id":"bundle","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,"claims":[
+      {"text":"Paris is the capital of France.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]},
+      {"text":"The Eiffel Tower is in Rome.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
+    {"id":"opinion","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,"claims":[]},
+    {"id":"pair:a","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,
+      "claims":[{"text":"Venus is a planet.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
+    {"id":"pair:b","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,
+      "claims":[{"text":"Venus is not a planet.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]}
+  ]
+}

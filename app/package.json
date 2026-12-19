@@ -1,0 +1,48 @@
+{
+  "name": "bullshit",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && tsc -p tsconfig.functions.json --noEmit && tsc -p workers/tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "eval": "tsx scripts/run-evals.ts",
+    "eval:replay": "tsx scripts/run-evals.ts --replay --strict",
+    "eval:candidates": "tsx scripts/candidates.ts",
+    "eval:check": "tsc -p scripts/tsconfig.json",
+    "eval:test": "vitest run scripts --no-cache",
+    "eval:publish": "tsx scripts/public-comparison.ts",
+    "library:review": "tsx workers/review.ts",
+    "library:local": "npx --yes wrangler@4.71.0 d1 migrations apply CLAIMS_DB --local --config wrangler.local.toml --persist-to .wrangler/check-db",
+    "dev:pages": "npx --yes wrangler@4.71.0 pages dev dist --ip 127.0.0.1 --port 8788 --local --d1 CLAIMS_DB=local-claims --persist-to .wrangler/check-db",
+    "verify": "npm run lint && npm test && npm run build && npm run eval:check && npm run eval:replay && npm run check:pages && npm run check:worker && npm run library:local",
+    "check:pages": "npx --yes wrangler@4.71.0 pages functions build --outdir .wrangler/check",
+    "check:worker": "npx --yes wrangler@4.71.0 deploy workers/library.ts --config wrangler.local.toml --dry-run --outdir .wrangler/check-worker && npx --yes wrangler@4.71.0 deploy workers/rateLimiter.ts --config wrangler.local.toml --dry-run --outdir .wrangler/check-limiter"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "lucide-react": "^1.94.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@cloudflare/workers-types": "^4.20250109.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^26.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}

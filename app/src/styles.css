@@ -1,0 +1,448 @@
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+
+/* Global tokens, base controls, the app shell and patterns shared by several components.
+   Component-specific rules live next to their component (e.g. components/Composer.css). */
+
+:root {
+  --paper: #fff;
+  --ink: #131722;
+  --muted: #596173;
+  --border: #dfe3ea;
+  --blue: #214fe4;
+  --wash: #f1f4fa;
+  color: var(--ink);
+  background: #fbfbfb;
+  font:
+    500 16px / 1.6 "Plus Jakarta Sans Variable",
+    system-ui,
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+blockquote,
+dd {
+  margin: 0;
+}
+button,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+}
+button,
+summary,
+.nav,
+.brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-height: 44px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition:
+    color 0.16s,
+    background 0.16s,
+    border-color 0.16s;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+svg {
+  flex: none;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+main:focus {
+  outline: none;
+}
+small,
+.note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+main,
+main > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* App shell */
+.shell {
+  width: min(100% - 96px, 1350px);
+  margin-inline: auto;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100px;
+}
+.brand {
+  color: var(--ink);
+  font-size: 1.55rem;
+  font-weight: 850;
+  letter-spacing: -0.065em;
+}
+.brand svg {
+  color: var(--blue);
+}
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.nav {
+  color: #363d4c;
+  padding-inline: 12px;
+}
+
+/* Buttons and links */
+.nav:hover,
+.quiet:hover,
+.motion:hover,
+.secondary:hover {
+  background: var(--wash);
+  color: var(--blue);
+}
+.quiet {
+  padding: 0 12px;
+}
+.primary,
+.secondary {
+  padding: 0 19px;
+  gap: 10px;
+  border-radius: 13px;
+}
+.primary {
+  color: white;
+  background: var(--blue);
+  min-height: 50px;
+  font-size: 0.96rem;
+}
+.primary:hover {
+  background: #153cb7;
+}
+.secondary {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+.link {
+  color: var(--blue);
+  font-size: 0.86rem;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.field {
+  background: white;
+  border: 1px solid #aeb6c4;
+  border-radius: 10px;
+  padding: 8px;
+  max-width: 100%;
+  font-size: 1rem;
+}
+
+/* Keep the studio and composer on one optical centerline. */
+.stage {
+  min-height: calc(100svh - 100px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(460px, 555px);
+  align-items: center;
+  gap: clamp(16px, 4vw, 72px);
+  padding: 36px 2% 100px 0;
+}
+.studio {
+  position: relative;
+}
+.studio video {
+  width: 100%;
+  display: block;
+  aspect-ratio: 16 / 9;
+  mask-image: radial-gradient(ellipse 81% 98% at 50% 50%, black 62%, transparent 91%);
+}
+.stage .studio {
+  margin: 0 -6%;
+}
+.motion {
+  position: absolute;
+  bottom: -50px;
+  left: calc(50% - 22px);
+  width: 44px;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.motion svg {
+  fill: currentColor;
+}
+
+/* The illustration steps aside on a report. */
+.reading {
+  max-width: 740px;
+  margin: 32px auto 80px;
+  position: relative;
+}
+.reading .studio {
+  position: absolute;
+  width: 144px;
+  top: -8px;
+  right: 0;
+}
+.reading .motion {
+  left: -32px;
+  bottom: 8px;
+}
+
+/* Page headings and ledes shared by every screen. */
+.pitch h1,
+.waiting h1,
+.faq h1,
+.report > h1 {
+  font-weight: 800;
+  font-size: clamp(2.8rem, 4.9vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.052em;
+  text-wrap: balance;
+}
+.pitch p,
+.waiting p,
+.faq > p {
+  margin: 16px 0 28px;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1.55;
+  max-width: 46ch;
+  letter-spacing: -0.015em;
+}
+.kicker {
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+.notice {
+  border-radius: 12px;
+  padding: 14px;
+  margin: 14px 0;
+  font-size: 0.91rem;
+  background: var(--wash);
+}
+.notice button {
+  margin-top: 10px;
+}
+
+/* Finding cards (claims and corrections) and verdict tones. */
+.finding {
+  margin: 16px 0;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  padding: 28px;
+  scroll-margin-top: 12px;
+}
+.finding > h1,
+.finding > h2 {
+  margin: 14px 0 12px;
+  line-height: 1.32;
+  letter-spacing: -0.036em;
+  font-weight: 750;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+.finding .kicker {
+  margin: 18px 0 6px;
+}
+.finding .note {
+  margin-top: 12px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 18px;
+  font-size: 0.82rem;
+  font-weight: 750;
+  color: var(--tone);
+  background: var(--tint);
+}
+.VERIFIED,
+.MOSTLY_TRUE {
+  --tint: #e2f7ed;
+  --tone: #076346;
+}
+.FALSE {
+  --tint: #fee9ea;
+  --tone: #ac1726;
+}
+.MISLEADING,
+.MIXED {
+  --tint: #fff1cf;
+  --tone: #854009;
+}
+.UNVERIFIED {
+  --tint: #eef0f6;
+  --tone: #3f4961;
+}
+
+/* Disclosures */
+summary {
+  display: flex;
+  justify-content: flex-start;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 1.2rem;
+}
+details[open] > summary::after {
+  content: "−";
+}
+details {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+details[open] {
+  padding-bottom: 16px;
+}
+
+@media (max-width: 1050px) {
+  .shell {
+    width: calc(100% - 56px);
+  }
+  .stage {
+    padding-right: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(410px, 52%);
+    gap: 22px;
+  }
+}
+@media (max-width: 820px) {
+  .shell {
+    width: min(100% - 36px, 620px);
+  }
+  .topbar {
+    height: 74px;
+  }
+  .stage {
+    padding: 0 0 42px;
+    display: block;
+    min-height: 0;
+  }
+  .stage .studio {
+    width: min(56%, 230px);
+    margin: 0 auto 12px;
+  }
+  .stage .motion {
+    left: 100%;
+    bottom: 0;
+  }
+  .reading {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 540px) {
+  .brand {
+    font-size: 1.28rem;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 27px;
+  }
+  .site-nav {
+    gap: 14px;
+  }
+  .nav {
+    font-size: 0.83rem;
+    padding: 0;
+    gap: 6px;
+  }
+  .site-nav .nav {
+    font-size: 0.79rem;
+  }
+  .site-nav svg {
+    display: none;
+  }
+  .stage .studio {
+    max-width: 146px;
+  }
+  .reading .studio {
+    width: 98px;
+    top: 0;
+  }
+  .reading .motion {
+    left: -36px;
+    bottom: 0;
+  }
+  .finding {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .badge {
+    font-size: 0.78rem;
+  }
+  .kicker {
+    font-size: 0.65rem;
+  }
+}
+@media (max-width: 370px) {
+  .topbar {
+    gap: 5px;
+  }
+}
+@media (max-width: 360px) {
+  .site-nav {
+    gap: 9px;
+  }
+  .site-nav .nav {
+    font-size: 0.74rem;
+  }
+  .brand {
+    font-size: 1.1rem;
+  }
+  .stage .studio {
+    max-width: 112px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over every component transition. */
+    transition: none !important;
+  }
+}

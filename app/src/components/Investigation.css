@@ -1,0 +1,79 @@
+.options {
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  padding: 0 6px;
+}
+.options summary {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.options fieldset {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.options fieldset label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 7px;
+  margin: 0;
+  padding: 0 12px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.84rem;
+}
+.options fieldset label:has(:checked) {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: #eff4ff;
+}
+.options input {
+  margin: 0;
+  accent-color: var(--blue);
+}
+.options .cutoff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0 6px;
+}
+.trail,
+.signals {
+  font-size: 0.9rem;
+  color: #343d50;
+}
+.trail p {
+  margin: 0.6rem 0;
+}
+.trail ol,
+.signals ul {
+  padding-left: 1.3rem;
+  margin: 8px 0;
+}
+.trail li,
+.signals li {
+  margin: 4px 0;
+}
+
+@media (max-width: 540px) {
+  .options {
+    padding: 0;
+  }
+  .options fieldset label {
+    font-size: 0.8rem;
+    padding: 0 7px;
+  }
+  .options .cutoff {
+    font-size: 0.8rem;
+  }
+  .options .cutoff input {
+    min-width: 0;
+  }
+}

@@ -1,68 +1,92 @@
 # AGENTS.md — Bullshit Fact-Checking Software Factory
 
-This repository is built as a **software factory**: every module, schema, test, and architectural boundary acts as the canonical pattern for future contributors and AI agents. Follow these rules strictly before editing or extending the codebase.
+This repository is built as a **software factory**: every module, schema, test and architectural boundary is the canonical pattern for future contributors and AI agents. The whole product runs on **Cloudflare** (Pages, Pages Functions, Workers, D1, Vectorize, Workers AI, R2, Queues). There is no other runtime (ADR-006). Follow these rules before editing or extending the codebase.
+
+All application code lives in `app/`; run commands from there.
 
 ## Non-Negotiable Architectural Invariants
 
-1. **Decoupled Ingestion (`backend/app/ingestion/`)**
-   - `backend/app/ingestion/` handles raw text normalization and GPT-4o Vision screenshot transcription ONLY.
-   - It MUST NEVER import from `app.graph`, `app.services.jev_client`, or `app.services.search_client`, and MUST NEVER evaluate truthfulness.
-   - Rationale: See [docs/adr/001-decoupled-ingestion.md](docs/adr/001-decoupled-ingestion.md).
+1. **Decoupled ingestion (`functions/_lib/ingestion.ts`)**
+   - Handles raw text normalization and vision screenshot transcription ONLY.
+   - It MUST NEVER import the workflow, Jev or Tavily clients, and MUST NEVER evaluate truthfulness.
+   - Rationale: [ADR-001](docs/adr/001-decoupled-ingestion.md).
 
-2. **Deterministic Linear Verification Graph (`backend/app/graph/workflow.py`)**
-   - The LangGraph `StateGraph` MUST remain a deterministic 4-stage linear sequence:
-     `START -> atomize_claims -> retrieve_evidence -> evaluate_claims -> synthesize_report -> END`.
-   - Do NOT introduce autonomous tool-calling loops or conditional routing that can skip retrieval or evaluation.
-   - Rationale: See [docs/adr/002-deterministic-linear-graph.md](docs/adr/002-deterministic-linear-graph.md).
+2. **Deterministic linear workflow (`functions/_lib/workflow.ts`)**
+   - `workflow.ts` only orchestrates; stage logic lives in `retrieval.ts`, `evaluation.ts` and `synthesis.ts`.
+   - Exactly four stages in order: `atomize_claims -> retrieve_evidence -> evaluate_claims -> synthesize_report`.
+   - No autonomous tool-calling loops or routing that can skip retrieval or evaluation. Investigation modes change only the bounded number of searches.
+   - Every request must fit the Pages 50-subrequest budget reserved by `requestPlan`.
+   - Rationale: [ADR-002](docs/adr/002-deterministic-linear-graph.md).
 
-3. **Programmatic Evidence & URL Guardrails (`backend/app/graph/workflow.py`, `backend/app/schemas.py`)**
-   - TypeSafe Jev (`jev-latest`) scores `evidence_sufficient` (`Noul`), `claim_truth` (`Noul`), and per-source stances (`Choice`).
-   - Because decision models can stay overconfident without evidence, a deterministic gate MUST force `tier = UNVERIFIED` and cap `truth_score <= unverified_max_score` whenever Tavily returns zero relevant sources OR `evidence_sufficiency < evidence_sufficiency_threshold`.
-   - Every URL returned in `CitedSource.url` AND any inline URL appearing in `ClaimVerdict.reasoning` MUST belong to the exact set of Tavily URLs retrieved for that claim and use only `http://` or `https://` schemes.
-   - Rationale: See [docs/adr/003-jev-probabilistic-scoring-and-gating.md](docs/adr/003-jev-probabilistic-scoring-and-gating.md).
+3. **Programmatic evidence and URL guardrails (`evaluation.ts`, `verdicts.ts`, `schemas.ts`, `domainPolicy.ts`, `genealogy.ts`)**
+   - TypeSafe Jev (`jev-latest`) scores `evidence_sufficient` (`Noul`), `claim_truth` (`Noul`) and per-source stances (`Choice`).
+   - A deterministic gate MUST force `tier = UNVERIFIED` and cap `truth_score <= unverifiedMaxScore` whenever no relevant direct evidence survives OR `evidence_sufficiency < evidenceSufficiencyThreshold`.
+   - `VERIFIED` requires a high-trust source or two distinct estimated origin groups.
+   - Every `CitedSource.url`, every citation and every inline URL in `reasoning` MUST be one of the URLs retrieved for that claim and use only `http://` or `https://`.
+   - The optional independent reviewer can only veto (abstain); it never raises a score. Manipulation signals are reader prompts only and never enter scoring.
+   - Rationale: [ADR-003](docs/adr/003-jev-probabilistic-scoring-and-gating.md), [ADR-004](docs/adr/004-anti-catastrophe-and-cloudflare-pages.md), [ADR-005](docs/adr/005-evidence-first-reports.md).
 
-4. **Strict Port & Schema Contracts (`backend/app/ports.py`, `backend/app/schemas.py`)**
-   - All external providers (OpenAI, TypeSafe Jev, Tavily, telemetry) MUST sit behind typed `Protocol` interfaces defined in `backend/app/ports.py`. Never pass untyped `Any` providers into the workflow.
-   - Every FastAPI endpoint in `backend/app/main.py` MUST declare an explicit `response_model`.
-   - Whenever `backend/app/schemas.py` changes, update `frontend/src/types.ts` and verify contract parity with `scripts/check_schema_sync.py`.
+4. **Single contract and typed ports**
+   - `functions/_lib/schemas.ts` (Zod) is the only API contract. The UI uses `src/types.ts`, which only re-exports inferred types. Never redeclare an API type in `src/`; the UI may `import type` from `functions/` but never import server code.
+   - Every route validates input with a schema before calling a provider and returns JSON through `functions/_lib/http.ts`. Paid routes call `rejectIfLimited` first.
+   - Every provider response is parsed with `functions/_lib/providerSchemas.ts` before use; a malformed answer is a provider failure, never a guess.
+   - Every external provider (OpenAI, reviewer, TypeSafe Jev, Tavily, telemetry) sits behind an interface in `functions/_lib/ports.ts` and can be replaced in tests via `PipelineDependencies`.
 
-5. **Versioned Prompts & Provenance (`backend/app/prompts/`)**
-   - Never hardcode new LLM system prompts inline inside workflow or route handlers. Add or bump versioned prompts in `backend/app/prompts/` and update `PROMPT_VERSION`.
-   - Every `VerificationReport` MUST include `as_of_date` and `pipeline_metadata` (`pipeline_version`, `prompt_version`, model names).
+5. **Versioned prompts and provenance (`functions/_lib/prompts.ts`)**
+   - Never hardcode LLM prompts in the workflow or route handlers. Change prompts only in `prompts.ts` and bump `PROMPT_VERSION`.
+   - Every `VerificationReport` MUST include `as_of_date` and `pipeline_metadata` (`pipeline_version`, `prompt_version`, model names, and `review_model` when a review ran). `pipeline_version` comes only from `package.json` `version`; bump it for any release that changes verdict behavior.
 
-6. **Fault Isolation & Privacy**
-   - A transient provider failure on one claim MUST degrade only that claim to `UNVERIFIED` with an explicit explanation; it must not crash the entire multi-claim request.
-   - Telemetry logs (`backend/app/services/telemetry.py`) MUST NOT persist raw screenshot bytes or PII.
+6. **Fault isolation and privacy**
+   - A provider failure on one claim MUST degrade only that claim to `UNVERIFIED` with an explicit `outcome`; it must not fail the whole request.
+   - Telemetry (`functions/_lib/telemetry.ts`) and logs MUST NOT contain submitted text, claim text, quotes, image bytes, URLs or generated explanations.
+   - The claim library never receives private checks; contributions require explicit consent and human review. Never invent human reviews or benchmark results.
 
-## Repository Map & Extension Points
+7. **One place for user-facing copy**
+   - Outcome badges, summaries and descriptions live in `src/findings.ts`. Components read from it instead of restating outcome wording.
 
-- `backend/app/config.py` — Pydantic Settings & environment variables.
-- `backend/app/schemas.py` — Canonical Pydantic v2 API & domain contracts (source of truth).
-- `backend/app/ports.py` — `Protocol` interfaces for all external dependencies.
-- `backend/app/prompts/v1.py` — Versioned prompts and `PROMPT_VERSION`.
-- `backend/app/ingestion/extractor.py` — Decoupled text/screenshot extraction.
-- `backend/app/services/` — Concrete provider adapters (`openai_adapter.py`, `jev_client.py`, `search_client.py`, `telemetry.py`).
-- `backend/app/graph/` — LangGraph state (`state.py`) and deterministic workflow (`workflow.py`).
-- `backend/app/main.py` — FastAPI routes and dependency injection wiring.
-- `backend/tests/test_architecture.py` — Mechanical enforcement of invariants above.
-- `backend/tests/test_pipeline.py` — Behavioral pipeline, resilience, and API schema tests.
-- `frontend/src/` — React + TypeScript + Vite UI consuming `VerificationReport`.
-- `evals/golden_cases.json` — Versioned labeled evaluation cases for regression testing.
-- `docs/adr/` — Architecture Decision Records explaining *why* core guardrails exist.
+## Repository Map (`app/`)
+
+- `functions/api/` — Pages routes: `health`, `verify/text`, `verify/image`, `feedback`, `claims`, `claims/[id]`, `contributions`; `functions/claims/[id].ts` renders public library pages.
+- `functions/_lib/config.ts` — environment variables to `PipelineConfig`; `rateLimit.ts` — optional per-client limit on the paid routes.
+- `functions/_lib/schemas.ts`, `librarySchemas.ts` — the Zod contract; `providerSchemas.ts` — the shapes accepted from providers.
+- `functions/_lib/ports.ts` — provider interfaces.
+- `functions/_lib/prompts.ts` — versioned prompts and `PROMPT_VERSION`.
+- `functions/_lib/ingestion.ts` — decoupled extraction.
+- `functions/_lib/workflow.ts` — the four-stage orchestrator. Stages: `retrieval.ts` (search plans), `evaluation.ts` (per-claim scoring, gates and grounding), `synthesis.ts` (report and overall verdict). Helpers: `verdicts.ts` (tiers, abstentions, URL sanitizing), `genealogy.ts`, `domainPolicy.ts`, `adjudication.ts`, `signals.ts`.
+- `functions/_lib/openaiAdapter.ts`, `jevClient.ts`, `tavilyClient.ts`, `telemetry.ts` (console or Analytics Engine), `retry.ts` — provider adapters.
+- `functions/_lib/library.ts` — D1/Vectorize claim library; `migrations/` holds its D1 schema.
+- `functions/_lib/*.test.ts` — architecture invariants, pipeline, investigation, report, feedback, library, provider-schema, rate-limit and telemetry tests.
+- `workers/` — separate Cron/Queue maintenance Worker (`library.ts`), the rate-limiter Worker (`rateLimiter.ts`) and the offline review CLI.
+- `scripts/` — offline evaluation, replay, candidate generation and public comparison tooling.
+- `src/` — React + Vite UI consuming `VerificationReport`. `App.tsx` composes screens; `useCheck.ts` owns the check lifecycle and `navigation.ts` the pages; `reportText.ts` builds share, export and feedback text. Each component imports its own `Component.css`; `styles.css` holds only tokens, base controls, the shell and shared patterns.
+- `../evals/` — versioned golden cases and replay fixtures.
+- `../docs/adr/` — why the guardrails exist.
 
 ## Mandatory Verification Loop
 
-Run ALL of these commands and confirm zero errors before finishing any change:
+Run from `app/` and confirm it passes before finishing any change:
 
 ```powershell
-# Backend lint, static types, and tests (from backend/)
-.\.venv\Scripts\ruff.exe check app tests
-.\.venv\Scripts\mypy.exe app
-.\.venv\Scripts\pytest.exe -v
-
-# Schema parity between backend Pydantic models and frontend TypeScript interfaces (from repo root)
-.\backend\.venv\Scripts\python.exe scripts/check_schema_sync.py
-
-# Frontend typecheck and production build (from frontend/)
-npm run build
+npm run verify
 ```
+
+`verify` runs Biome (`npm run lint`; `npm run format` applies fixes), the Vitest suite, the production build (UI, Functions and Worker typechecks), `eval:check`, offline `eval:replay`, the Pages Functions compile, the Worker dry-run bundle and the local D1 migration. CI runs the same steps.
+
+## Extension Checklists
+
+**New external provider**
+1. Add the interface to `functions/_lib/ports.ts` and an optional field to `PipelineDependencies`.
+2. Write the adapter beside the others; parse every response with a schema in `providerSchemas.ts`; wrap calls in `retry.ts`.
+3. Count its subrequests in `requestPlan` so the 50-subrequest budget still holds; a failure must degrade only the affected claim.
+4. Read keys and settings in `config.ts`; document them in `.dev.vars.example` and `wrangler.toml` (never commit secrets).
+5. Test with a fake through `PipelineDependencies`, including malformed responses and outages.
+
+**New route**
+1. Add a file under `functions/api/`; define request and response schemas in `schemas.ts` (or `librarySchemas.ts`).
+2. Validate input before any provider call; return through `http.ts`; call `rejectIfLimited` if it spends paid credits.
+3. Add a route test that exercises invalid input without any `fetch`.
+
+**New outcome or tier**
+1. Extend the enum in `schemas.ts`; the UI type follows through `src/types.ts`.
+2. Add its badge, summary and description to `src/findings.ts`; components must not restate the wording.
+3. Decide how `synthesis.ts` caps the overall verdict, and add pipeline and report tests plus a replay fixture in `../evals/replay/` when it changes scoring.

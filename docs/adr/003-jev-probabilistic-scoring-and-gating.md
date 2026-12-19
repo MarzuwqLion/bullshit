@@ -16,10 +16,10 @@ Standard generative LLMs produce poorly calibrated, verbose confidence numbers w
 1. Use GPT-4o for vision ingestion, atomic claim decomposition, and concise grounded explanations.
 2. Use TypeSafe Jev `Noul` for checkability filtering, `evidence_sufficient`, and `claim_truth`, and `Choice` for per-source stance (`supports` | `refutes` | `context` | `irrelevant`).
 3. Enforce a deterministic programmatic gate: if Tavily returns zero sources, zero non-irrelevant sources survive, or `evidence_sufficiency < evidence_sufficiency_threshold`, override Jev's `claim_truth` by forcing `tier = UNVERIFIED` and capping `truth_score <= unverified_max_score`.
-4. Support configurable logit temperature scaling (`JEV_TEMPERATURE`) and log raw pre-scaled scores via the telemetry sink so calibration can be refined on labeled data without changing pipeline logic.
+4. Support configurable logit temperature scaling (`JEV_TEMPERATURE`) and record label-only calibration events through `TelemetrySinkPort` so calibration can be refined on labeled data without changing pipeline logic.
 
 ## Consequences
 
 - Combines fast probabilistic scoring with strict anti-speculation safety.
 - Future agents must NOT remove the `evidence_sufficiency` gate even if Jev accuracy improves.
-- Enforced mechanically by `backend/tests/test_pipeline.py`.
+- Enforced mechanically by `app/functions/_lib/pipeline.test.ts` and `investigation.test.ts`.

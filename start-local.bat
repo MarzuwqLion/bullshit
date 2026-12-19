@@ -1,29 +1,25 @@
 @echo off
 setlocal
 
-set "ROOT_DIR=%~dp0"
-if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
+set "APP_DIR=%~dp0app"
 
-if not exist "%ROOT_DIR%\backend\.venv\Scripts\uvicorn.exe" (
-    echo [ERROR] Backend virtualenv not found at "%ROOT_DIR%\backend\.venv".
-    echo Run: cd backend ^&^& python -m venv .venv ^&^& .venv\Scripts\pip install -r requirements.txt
+if not exist "%APP_DIR%\node_modules" (
+    echo [ERROR] Dependencies not found. Run: cd app ^&^& npm install
     exit /b 1
 )
-
-if not exist "%ROOT_DIR%\frontend\node_modules" (
-    echo [ERROR] Frontend dependencies not found at "%ROOT_DIR%\frontend\node_modules".
-    echo Run: cd frontend ^&^& npm install
-    exit /b 1
+if not exist "%APP_DIR%\.dev.vars" (
+    echo [WARN] app\.dev.vars is missing. Copy .dev.vars.example and add provider keys to run real checks.
 )
 
-echo Starting Bullshit Backend (http://127.0.0.1:8000)...
-start "Bullshit Backend" /D "%ROOT_DIR%\backend" cmd /k ".venv\Scripts\uvicorn.exe app.main:app --reload --port 8000"
+pushd "%APP_DIR%"
+call npm run build || (popd & exit /b 1)
+call npm run library:local || (popd & exit /b 1)
+popd
 
-echo Starting Bullshit Frontend (http://localhost:5173)...
-start "Bullshit Frontend" /D "%ROOT_DIR%\frontend" cmd /k "npm run dev"
+echo Starting Pages Functions (http://127.0.0.1:8788)...
+start "Bullshit Pages" /D "%APP_DIR%" cmd /k "npm run dev:pages"
 
-echo.
-echo Both dev servers are launching:
-echo   Backend API: http://127.0.0.1:8000/api/health
-echo   Frontend UI: http://localhost:5173
+echo Starting the UI with hot reload (http://localhost:5173)...
+start "Bullshit UI" /D "%APP_DIR%" cmd /k "npm run dev"
+
 endlocal

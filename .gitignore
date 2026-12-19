@@ -1,25 +1,17 @@
-# Environment variables
+# Secrets
 .env
-.env.local
-backend/.env
-frontend/.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-backend/.venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Node / Frontend
+# Node / Cloudflare
 node_modules/
-frontend/node_modules/
-frontend/dist/
-frontend/.wrangler/
+app/dist/
+app/.wrangler/
+app/workers/.wrangler/
+app/workers/private/
+app/workers/wrangler.toml
 evals/reports/
 *.log
 

@@ -1,0 +1,47 @@
+{
+  "image": {
+    "transcript":"The Moon orbits Earth.",
+    "atoms":[{"text":"The Moon orbits Earth.", "probability":0.97, "sufficiency":0.98,
+      "evidence":[{"url":"https://astronomy.example/moon","domain":"astronomy.example",
+        "title":"Moon","snippet":"Earth's Moon completes an orbit around Earth in about 27 days.","stance":"supports"}],
+      "cite":["https://astronomy.example/moon"]}]
+  },
+  "swap": {
+    "atoms":[{"text":"The Webb telescope launched on December 25, 2022.", "probability":0.04, "sufficiency":0.94,
+      "evidence":[
+        {"url":"https://observatory.example/launch","domain":"observatory.example","title":"Webb launch",
+          "snippet":"The Webb telescope launched on 25 December 2021.","stance":"refutes"},
+        {"url":"https://timeline.example/webb","domain":"timeline.example","title":"Webb science",
+          "snippet":"The first science images arrived in July 2022.","stance":"context"},
+        {"url":"https://noise.example/launch","domain":"noise.example","title":"A product launch",
+          "snippet":"Webb Bakery opened a store.","stance":"irrelevant"}
+      ],
+      "cite":["https://observatory.example/launch","https://noise.example/launch","https://unknown.example/"]}]
+  },
+  "context": {
+    "atoms":[{"text":"My neighbor bought a telescope last Tuesday.", "probability":0.99, "sufficiency":0.97,
+      "evidence":[{"url":"https://market.example/sales","domain":"market.example",
+        "title":"Telescope sales","snippet":"Retailers report increased sales of telescopes.","stance":"context"}]}]
+  },
+  "bundle": {
+    "atoms":[
+      {"text":"Paris is the capital of France.", "probability":0.77, "sufficiency":0.95,
+        "evidence":[{"url":"https://atlas.example/paris","domain":"atlas.example",
+          "title":"Paris","snippet":"France has its capital in Paris.","stance":"supports"}],
+        "cite":["https://atlas.example/paris"]},
+      {"text":"The Eiffel Tower is in Rome.", "probability":0.09, "sufficiency":0.98,
+        "evidence":[{"url":"https://guide.example/eiffel","domain":"guide.example",
+          "title":"Eiffel Tower","snippet":"The Eiffel Tower is in Paris, France.","stance":"refutes"}],
+        "cite":["https://guide.example/eiffel"]}
+    ]
+  },
+  "opinion":{"atoms":[{"text":"Blue is the nicest color.","checkability":0.01}]},
+  "pair:a":{"atoms":[{"text":"Venus is a planet.", "probability":0.77, "sufficiency":0.95,
+    "evidence":[{"url":"https://space.example/venus","domain":"space.example",
+      "title":"Venus","snippet":"Venus is the second planet from the Sun.","stance":"supports"}],
+    "cite":["https://space.example/venus"]}]},
+  "pair:b":{"atoms":[{"text":"Venus is not a planet.", "probability":0.14, "sufficiency":0.94,
+    "evidence":[{"url":"https://space.example/venus","domain":"space.example",
+      "title":"Venus","snippet":"Venus is the second planet from the Sun.","stance":"refutes"}],
+    "cite":["https://space.example/venus"]}]}
+}

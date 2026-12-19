@@ -7,43 +7,31 @@ on:
     branches: [main]
 
 jobs:
-  backend:
+  verify:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install backend dependencies
-        run: pip install -r requirements.txt
-      - name: Lint with ruff
-        run: ruff check app tests
-      - name: Typecheck with mypy
-        run: mypy app
-      - name: Run pytest suite
-        run: pytest -v
-      - name: Verify backend/frontend schema parity
-        working-directory: .
-        run: python scripts/check_schema_sync.py
-
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend dependencies
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies
         run: npm ci
-      - name: Run Cloudflare Functions & guardrail tests
+      - name: Run Pages Functions, Worker, UI and guardrail tests
         run: npm test
-      - name: Typecheck and build frontend
+      - name: Typecheck and build
         run: npm run build
+      - name: Typecheck benchmark and review scripts
+        run: npm run eval:check
+      - name: Replay the verification pipeline offline
+        run: npm run eval:replay
+      - name: Compile Pages Functions
+        run: npm run check:pages
+      - name: Dry-run the library Worker bundle
+        run: npm run check:worker
+      - name: Apply the library migration locally
+        run: npm run library:local

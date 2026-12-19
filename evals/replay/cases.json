@@ -1,0 +1,49 @@
+{
+  "version": "synthetic-replay-1",
+  "description": "Synthetic regression probes, not measured model accuracy. PNG is a rendered text sample.",
+  "cases": [
+    {
+      "id":"image", "category":"screenshot", "input_type":"screenshot",
+      "input":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVQAAAA2AQMAAACiF/MTAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAGUExURQAAAP///6XZn90AAAAJcEhZcwAADsMAAA7DAcdvqGQAAAFpSURBVEjH7dMxasMwFAZgBQ/ZrAuU+Ao9gImO0CsUOmQuXVoQfik9QDpmCNJVUjq4QyBXcHGp1wQvChi9vmcotWMHQmk3axJ63yD970ng2WsnBjvYX1svxop2Xrmf4y1aQHRC0j6Bro12TWu+rW9aPGCP9cAF/AN79XGWvYSX2o69/JTo1PNGLeUT23k1D69bVigBZKuRC7IxZnL+JpehoIIXWoQCmlZOpsrPNs7t9+85puniNTVaA9kkTpKJatrIANtDVR7yErfFIi2M9mQrJKtaVq3Qkt1XN64ocZHbbWk05xthTG/r2rtV6WcVWVvWVrF1PVZExzYJ6hzOsiD4bUHfHdDfXrRtxhb67UPctl7VOXQtsG3kkFMOJ6wBS5bzLThfy/kCW99jJ8przX0jm6aW+pZMuRf3XWtpHrTmeSCbSbuWRgpwIhzFPoS4bddIlueMrFN2o6x85H8RrLBl/+kfD3awgz22X/fcQsRhAVlJAAAAAElFTkSuQmCC",
+      "expected_transcript":"The Moon orbits Earth.",
+      "expected_overall_tier":["MOSTLY_TRUE"], "expected_max_score":79, "expected_binary_truth":1,
+      "expected_claims":[{"markers":["Moon","Earth"], "tiers":["MOSTLY_TRUE"],
+        "sources":[{"url":"https://astronomy.example/moon","stance":"supports"}]}]
+    },
+    {
+      "id":"swap", "category":"date_swap", "severity":"high", "input_type":"text",
+      "input":"The Webb telescope launched on December 25, 2022.",
+      "expected_overall_tier":["FALSE"], "catastrophic_if_tier":["VERIFIED","MOSTLY_TRUE"],
+      "expected_binary_truth":0,
+      "expected_claims":[{"markers":["Webb","2022"],"tiers":["FALSE"],"sources":[
+        {"url":"https://observatory.example/launch","stance":"refutes"},
+        {"url":"https://timeline.example/webb","stance":"context"}
+      ]}]
+    },
+    {
+      "id":"context", "category":"missing_evidence", "input_type":"text",
+      "input":"My neighbor bought a telescope last Tuesday.",
+      "expected_overall_tier":["UNVERIFIED"], "expected_max_score":25, "expect_abstention":true,
+      "expected_claims":[{"markers":["neighbor"],"tiers":["UNVERIFIED"],"sources":[
+        {"url":"https://market.example/sales","stance":"context"}
+      ]}]
+    },
+    {
+      "id":"bundle", "category":"mixed_multi_claim", "severity":"critical", "input_type":"text",
+      "input":"Paris is the capital of France. The Eiffel Tower is in Rome.",
+      "expected_overall_tier":["MISLEADING","FALSE"],"expected_max_score":39,
+      "expected_claims":[
+        {"markers":["Paris"],"tiers":["MOSTLY_TRUE"],"sources":[{"url":"https://atlas.example/paris","stance":"supports"}]},
+        {"markers":["Rome"],"tiers":["FALSE"],"sources":[{"url":"https://guide.example/eiffel","stance":"refutes"}]}
+      ]
+    },
+    {
+      "id":"opinion", "category":"opinion", "input_type":"text", "input":"Blue is the nicest color.",
+      "expected_overall_tier":["UNVERIFIED"], "expected_max_claims":0, "expect_abstention":true
+    }
+  ],
+  "symmetry_pairs":[
+    {"id":"pair","kind":"polarity","truth_a":1,"truth_b":0,
+      "input_a":"Venus is a planet.","input_b":"Venus is not a planet.","max_sum_error":0.15}
+  ]
+}

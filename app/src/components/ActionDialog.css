@@ -1,0 +1,180 @@
+.share-trigger,
+.share-close,
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.share-trigger-feedback,
+.share-close {
+  color: var(--muted);
+}
+
+.share-trigger:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.share-trigger:focus-visible,
+.share-dialog :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.share-dialog {
+  box-sizing: border-box;
+  width: min(34rem, 94vw);
+  max-height: 90vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: dvh overrides the vh fallback where supported. */
+  max-height: 90dvh;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 64px rgb(0 0 0 / 14%);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+
+.share-dialog::backdrop {
+  background: rgb(12 22 36 / 38%);
+}
+
+.share-heading,
+.share-buttons,
+.share-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.share-heading {
+  justify-content: space-between;
+}
+
+.share-heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.share-close {
+  width: 2.25rem;
+  margin-right: -0.45rem;
+}
+
+.share-close:hover {
+  color: var(--ink);
+}
+
+.share-dialog .share-note,
+.share-dialog .share-status {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.share-status:empty {
+  margin: 0;
+}
+
+.share-option,
+.share-field {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.share-option,
+.share-field select {
+  cursor: pointer;
+}
+
+.share-option input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+.share-field {
+  display: block;
+}
+
+.share-field textarea,
+.share-field select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.4rem 0 0;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.share-field textarea {
+  max-height: 40vh;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+
+.share-buttons {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.share-button {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.share-button:hover {
+  border-color: var(--blue);
+}
+
+.share-primary {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--paper);
+}
+
+.share-primary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media print {
+  .share-trigger,
+  .share-dialog,
+  .share-dialog::backdrop {
+    display: none;
+  }
+}

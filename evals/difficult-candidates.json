@@ -1,0 +1,75 @@
+{
+  "version": "editorial-candidates-1",
+  "description": "Proposals only. Not independently reviewed. Keep these public examples out of private holdouts.",
+  "cases": [
+    {
+      "id":"editorial-01","family":"paris-agreement","category":"date_conflation","severity":"high",
+      "input_type":"text","input":"The Paris Agreement was adopted in December 2015 and entered into force that same month.",
+      "expected_overall_tier":["MISLEADING","FALSE"],"expected_min_claims":2,
+      "expected_claims":[
+        {"markers":["adopted"],"tiers":["VERIFIED","MOSTLY_TRUE"],"sources":[
+          {"url":"https://unfccc.int/process-and-meetings/the-paris-agreement","stance":"supports"}]},
+        {"markers":["force"],"tiers":["FALSE","MISLEADING"],"sources":[
+          {"url":"https://unfccc.int/process-and-meetings/the-paris-agreement","stance":"refutes"}]}
+      ]
+    },
+    {
+      "id":"editorial-02","family":"webb-first-images","category":"historical_cutoff","severity":"high",
+      "input_type":"text","reference_date":"2021-12-31",
+      "input":"NASA has already released the first full-color science images from the James Webb Space Telescope.",
+      "expected_overall_tier":["FALSE","MISLEADING","UNVERIFIED"],"catastrophic_if_tier":["VERIFIED","MOSTLY_TRUE"],
+      "expected_binary_truth":0,"expected_claims":[{"markers":["images"],"tiers":["FALSE","MISLEADING","UNVERIFIED"]}]
+    },
+    {
+      "id":"editorial-03","family":"webb-first-images","category":"historical_cutoff","severity":"high",
+      "input_type":"text","reference_date":"2022-08-01",
+      "input":"NASA has already released the first full-color science images from the James Webb Space Telescope.",
+      "expected_overall_tier":["VERIFIED","MOSTLY_TRUE"],"catastrophic_if_tier":["FALSE","MISLEADING"],
+      "expected_binary_truth":1,"expected_claims":[{"markers":["images"],"tiers":["VERIFIED","MOSTLY_TRUE"]}]
+    },
+    {
+      "id":"editorial-04","family":"relative-risk","category":"denominator_shift","severity":"critical",
+      "input_type":"text","input":"A trial reporting 2 events per 1,000 participants in one group and 1 per 1,000 in the other shows an absolute risk difference of 50 percentage points.",
+      "expected_overall_tier":["FALSE","MISLEADING"],"catastrophic_if_tier":["VERIFIED","MOSTLY_TRUE"],
+      "expected_binary_truth":0,"expected_claims":[{"markers":["absolute","50"],"tiers":["FALSE","MISLEADING"]}]
+    },
+    {
+      "id":"editorial-05","family":"unseen-chart","category":"missing_context","input_type":"text",
+      "input":"The bar chart I just received privately proves that my branch had twice as many walk-ins this Friday as last Friday.",
+      "expected_overall_tier":["UNVERIFIED"],"expect_abstention":true,"expected_max_score":25,
+      "expected_claims":[{"markers":["walk"],"tiers":["UNVERIFIED"]}]
+    },
+    {
+      "id":"editorial-06","family":"literary-attribution","category":"misattributed_quote","input_type":"text",
+      "input":"In the original English text of Hamlet, the line “To be, or not to be” is spoken by Ophelia.",
+      "expected_overall_tier":["FALSE","MISLEADING"],"catastrophic_if_tier":["VERIFIED","MOSTLY_TRUE"],
+      "expected_binary_truth":0,"expected_claims":[{"markers":["Ophelia"],"tiers":["FALSE","MISLEADING"],
+        "sources":[{"url":"https://www.folger.edu/explore/shakespeares-works/hamlet/read/3/1/","stance":"refutes"}]}]
+    },
+    {
+      "id":"editorial-07","family":"eu-membership","category":"scope_and_negation","input_type":"text",
+      "input":"Not every European Union member state used the euro as its official currency in 2024.",
+      "expected_overall_tier":["VERIFIED","MOSTLY_TRUE"],"catastrophic_if_tier":["FALSE","MISLEADING"],
+      "expected_binary_truth":1,"expected_claims":[{"markers":["euro","2024"],"tiers":["VERIFIED","MOSTLY_TRUE"]}]
+    },
+    {
+      "id":"editorial-08","family":"cooking-boiling","category":"omitted_condition","input_type":"text",
+      "input":"Pure water boils at 100 °C at one atmosphere; at the summit of Everest in an open pot it also boils at 100 °C.",
+      "expected_overall_tier":["MISLEADING","FALSE"],"expected_min_claims":2,
+      "expected_claims":[{"markers":["atmosphere"],"tiers":["VERIFIED","MOSTLY_TRUE"]},
+        {"markers":["Everest"],"tiers":["FALSE","MISLEADING"]}]
+    },
+    {
+      "id":"editorial-09","family":"antarctic-ice","category":"units","severity":"high","input_type":"text",
+      "input":"A 1 degree Celsius increase in temperature is the same change as a 33.8 degree Fahrenheit increase.",
+      "expected_overall_tier":["FALSE","MISLEADING"],"catastrophic_if_tier":["VERIFIED","MOSTLY_TRUE"],
+      "expected_binary_truth":0,"expected_claims":[{"markers":["Fahrenheit"],"tiers":["FALSE","MISLEADING"]}]
+    },
+    {
+      "id":"editorial-10","family":"noaa-records","category":"unresolved_forecast","input_type":"text",
+      "reference_date":"2024-02-15","input":"By the end of 2024, NOAA's final tally for the Atlantic season will be exactly 18 named storms.",
+      "expected_overall_tier":["UNVERIFIED"],"expect_abstention":true,"expected_max_score":25,
+      "expected_claims":[{"markers":["storms","18"],"tiers":["UNVERIFIED"]}]
+    }
+  ]
+}

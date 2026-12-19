@@ -1,7 +1,7 @@
-# ADR-002: Deterministic Linear LangGraph Workflow
+# ADR-002: Deterministic Linear Workflow
 
 - **Status:** Accepted
-- **Date:** 2026-12-11
+- **Date:** 2026-12-11 (originally a LangGraph `StateGraph`; ported to Pages Functions by ADR-006)
 
 ## Context
 
@@ -9,14 +9,14 @@ Open-ended ReAct / tool-calling agent loops can skip search retrieval, hallucina
 
 ## Decision
 
-Implement the verification pipeline in `backend/app/graph/workflow.py` as a strictly linear LangGraph `StateGraph`:
+Implement the verification pipeline in `app/functions/_lib/workflow.ts` as a strictly linear sequence of four stages:
 
-`START -> atomize_claims -> retrieve_evidence -> evaluate_claims -> synthesize_report -> END`
+`atomize_claims -> retrieve_evidence -> evaluate_claims -> synthesize_report`
 
-Every claim is forced through retrieval and grounded evaluation. Within `retrieve_evidence` and `evaluate_claims`, per-claim concurrency (`asyncio.gather`) runs with explicit fault isolation so an upstream failure on one claim degrades only that claim to `UNVERIFIED`.
+Every claim is forced through retrieval and grounded evaluation. Within `retrieve_evidence` and `evaluate_claims`, per-claim concurrency (`Promise.allSettled` and a bounded connection queue) runs with explicit fault isolation so an upstream failure on one claim degrades only that claim to `UNVERIFIED`. Investigation modes change only the bounded number of searches per claim, never the stage order.
 
 ## Consequences
 
-- Predictable latency, token cost, and auditability across all requests.
+- Predictable latency, token cost, subrequest count and auditability across all requests.
 - Impossible for the model to bypass search or jump directly to a verdict.
-- Enforced mechanically by `backend/tests/test_architecture.py` inspecting the compiled graph's edges.
+- Enforced mechanically by `app/functions/_lib/pipeline.test.ts` and `investigation.test.ts`, which assert the executed stage order for every mode.

@@ -1,0 +1,36 @@
+name: Offline benchmark comparison
+on:
+  schedule:
+    - cron: "23 5 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Replay the pinned evidence without external providers
+        run: npm run eval -- --replay --strict --submission ../evals/reports/replayed.json --out ../evals/reports/replay.json
+      - name: Compare against the synthetic abstention control
+        run: npm run eval -- --replay --import ../evals/reports/replayed.json --import ../evals/replay/abstain-control.json --out ../evals/reports/comparison.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-benchmark
+          path: |
+            evals/reports/replay.json
+            evals/reports/comparison.json
+          retention-days: 60

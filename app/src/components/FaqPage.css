@@ -1,0 +1,32 @@
+.faq h1 {
+  font-size: clamp(1.85rem, 4vw, 2.65rem);
+  margin-bottom: 20px;
+  letter-spacing: -0.045em;
+}
+.faq h2 {
+  font-size: 1.3rem;
+  margin-top: 28px;
+  letter-spacing: -0.025em;
+}
+.faq p,
+.faq li {
+  margin: 12px 0;
+}
+.faq section {
+  scroll-margin-top: 24px;
+}
+.faq .selected {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--wash);
+}
+.faq .selected h2 {
+  margin-top: 0;
+}
+.faq dt {
+  font-weight: 800;
+  margin-top: 14px;
+}
+.faq .secondary {
+  margin-top: 28px;
+}

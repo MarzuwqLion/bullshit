@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.functions.json",
+  "include": ["library.ts", "rateLimiter.ts"]
+}
