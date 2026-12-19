@@ -20,3 +20,7 @@ evals/reports/
 Thumbs.db
 .vscode/
 .idea/
+
+# Created when wrangler or npm is run from the repo root instead of app/
+/.wrangler/
+/package-lock.json
