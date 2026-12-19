@@ -1,4 +1,4 @@
-import type { PipelineConfig } from "./config";
+import { MissingConfigurationError, type PipelineConfig } from "./config";
 import type { ProbabilisticScorerPort, RankedEvidence } from "./ports";
 import {
   buildJevCheckabilityInstruction,
@@ -41,7 +41,7 @@ export class JevClient implements ProbabilisticScorerPort {
 
   async query(state: unknown, questions: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>> {
     if (!this.config.typesafeApiKey) {
-      throw new Error("TYPESAFE_API_KEY is required to call TypeSafe Jev.");
+      throw new MissingConfigurationError("TYPESAFE_API_KEY is required to call TypeSafe Jev.");
     }
 
     const url = `${this.config.typesafeApiBaseUrl}/systemone`;

@@ -557,6 +557,17 @@ describe("Pages verification requests", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])("answers 503 without provider calls when keys are missing (image=%s)", async image => {
+    const response = await post(image, "standard", date, {
+      OPENAI_API_KEY: "",
+      TAVILY_API_KEY: "",
+      TYPESAFE_API_KEY: "",
+    });
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(await response.json())).not.toContain("API_KEY");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])("passes dates and options through mocked adapters (image=%s)", async image => {
     const requests: { url: string; body: Record<string, unknown>; init: RequestInit }[] = [];
     vi.stubGlobal(

@@ -6,6 +6,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
     const detail = (await response.json().catch(() => null))?.detail;
     if (response.status === 429) throw new CheckError("Too many requests. Wait a moment and try again.");
     if (response.status === 413) throw new CheckError("This file is too large. Choose an image up to 10 MB.");
+    if (response.status === 503) throw new CheckError("Checking isn’t available on this server yet. Try again later.");
     if (typeof detail === "string" && /extract|readable|transcri/i.test(detail) && response.status === 400) {
       throw new CheckError("We couldn’t read the text. Try a clearer screenshot or paste the words instead.");
     }

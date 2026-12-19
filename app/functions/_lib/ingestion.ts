@@ -1,4 +1,4 @@
-import type { PipelineConfig } from "./config";
+import { MissingConfigurationError, type PipelineConfig } from "./config";
 import type { VisionTranscriberPort } from "./ports";
 import { VISION_EXTRACTION_SYSTEM_PROMPT, VISION_EXTRACTION_USER_PROMPT } from "./prompts";
 import { OpenAIChatResponseSchema } from "./providerSchemas";
@@ -29,7 +29,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
 export class OpenAIVisionTranscriber implements VisionTranscriberPort {
   constructor(private readonly config: PipelineConfig) {
     if (!config.openaiApiKey) {
-      throw new Error("OPENAI_API_KEY is required for screenshot extraction.");
+      throw new MissingConfigurationError("OPENAI_API_KEY is required for screenshot extraction.");
     }
   }
 

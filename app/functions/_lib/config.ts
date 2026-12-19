@@ -53,6 +53,9 @@ export interface PipelineConfig {
   reservedSubrequests: number;
 }
 
+// A required provider key is absent. Routes answer 503 instead of a generic failure.
+export class MissingConfigurationError extends Error {}
+
 function parseNum(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") return fallback;
   const parsed = Number(value);

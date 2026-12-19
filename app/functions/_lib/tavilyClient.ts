@@ -1,4 +1,4 @@
-import type { PipelineConfig } from "./config";
+import { MissingConfigurationError, type PipelineConfig } from "./config";
 import { BLOCKED_DOMAINS, extractDomain, isBlockedDomain } from "./domainPolicy";
 import type { EvidenceRetrieverPort } from "./ports";
 import { TavilyResponseSchema } from "./providerSchemas";
@@ -12,7 +12,7 @@ export class TavilySearchClient implements EvidenceRetrieverPort {
 
   async search(query: string, referenceDate?: string | null, signal?: AbortSignal): Promise<EvidenceItem[]> {
     if (!this.config.tavilyApiKey) {
-      throw new Error("TAVILY_API_KEY is required for evidence retrieval.");
+      throw new MissingConfigurationError("TAVILY_API_KEY is required for evidence retrieval.");
     }
 
     const payload: Record<string, unknown> = {

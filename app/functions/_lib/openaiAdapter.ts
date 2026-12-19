@@ -1,4 +1,4 @@
-import type { PipelineConfig } from "./config";
+import { MissingConfigurationError, type PipelineConfig } from "./config";
 import type { ClaimAtomizerPort, ExplanationGeneratorPort, IndependentReviewerPort, ReviewSource } from "./ports";
 import { buildAtomizeSystemPrompt, buildExplanationSystemPrompt, buildReviewSystemPrompt } from "./prompts";
 import { OpenAIChatResponseSchema } from "./providerSchemas";
@@ -119,7 +119,7 @@ export class OpenAIVerificationAdapter extends StructuredChat implements ClaimAt
       config.providerRetryBaseDelayMs,
     );
     if (!config.openaiApiKey) {
-      throw new Error("OPENAI_API_KEY is required for claim atomization and reasoning.");
+      throw new MissingConfigurationError("OPENAI_API_KEY is required for claim atomization and reasoning.");
     }
   }
 

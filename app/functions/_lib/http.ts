@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { MissingConfigurationError } from "./config";
 import { InvalidInputError } from "./ingestion";
 import { HttpStatusError } from "./retry";
 
@@ -17,6 +18,9 @@ export function errorResponse(err: unknown): Response {
   // contain request data or service configuration.
   if (err instanceof InvalidInputError) {
     return jsonResponse({ detail: err.message }, 400);
+  }
+  if (err instanceof MissingConfigurationError) {
+    return jsonResponse({ detail: "Checking isn't set up on this server yet: provider keys are missing." }, 503);
   }
   if (err instanceof HttpStatusError || err instanceof ZodError) {
     return jsonResponse({ detail: "Verification is temporarily unavailable. Please try again later." }, 502);
