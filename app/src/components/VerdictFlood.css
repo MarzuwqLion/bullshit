@@ -1,0 +1,72 @@
+.verdict-flood {
+  --edge: #0abc5c;
+  --light: #a2ff99;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  contain: strict;
+}
+.verdict-flood.UNVERIFIED {
+  --edge: #f6aa15;
+  --light: #fff192;
+}
+.verdict-flood.FALSE {
+  --edge: #8e3f22;
+  --light: #ffb578;
+}
+.verdict-flood::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, transparent 3%, var(--light) 54%, var(--edge) 98%),
+    linear-gradient(transparent, var(--edge));
+  animation: verdict-wash 2.2s ease-out both;
+}
+.verdict-flood span {
+  position: absolute;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  line-height: 1;
+  text-shadow: 0 0.05em 0.1em rgb(38 22 10 / 16%);
+  animation: verdict-pop 1.5s both;
+}
+@keyframes verdict-wash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+@keyframes verdict-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 14vh) rotate(calc(-2 * var(--tilt))) scale(0.08);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -30%) rotate(var(--tilt)) scale(1.16);
+  }
+  36% {
+    transform: translate(-50%, -50%) rotate(var(--tilt)) scale(0.96);
+  }
+  57% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift)), calc(-1 * var(--rise))) rotate(calc(2 * var(--tilt))) scale(0.55);
+  }
+}
+@media print, (prefers-reduced-motion: reduce) {
+  .verdict-flood {
+    display: none;
+  }
+}

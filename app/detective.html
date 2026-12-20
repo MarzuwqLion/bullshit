@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="/checker-192.png" /><title>The detectives · Bullshit</title>
+<style>
+body{background:#edeae3;color:#302a24;font:16px system-ui;margin:0}
+main{max-width:880px;margin:auto;padding:4vh 4vw}
+h1{font:normal clamp(32px,5vw,54px) Georgia,serif;margin:0 0 1rem}
+section,footer{display:flex;gap:12px;justify-content:center}
+figure{margin:0;flex:1;min-width:0}
+figcaption{font-weight:600;margin:0 0 8px}
+canvas,video{display:block;width:100%;aspect-ratio:5/8;max-height:70vh;object-fit:cover;border-radius:16px;background:#fafafa}
+.reference{overflow:hidden;border-radius:16px}video{transform-origin:50% 0}canvas{touch-action:none;cursor:grab}
+footer{margin-top:16px;align-items:center;flex-wrap:wrap}
+button,a{font:inherit;color:inherit}
+button{background:#fff;border:1px solid #cfc7ba;border-radius:24px;padding:9px 16px;cursor:pointer}
+p{text-align:center}
+
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+button[aria-pressed=true]{background:#392e26;color:white;border-color:#392e26}
+main.team{max-width:1400px}
+.team canvas,.team video{aspect-ratio:16/9;max-height:none}
+.team #zoom,.team a{display:none}
+@media(max-width:800px){
+.team section{flex-direction:column}
+nav button{font-size:14px;padding:8px 11px}
+}
+</style>
+</head>
+<body>
+<main class="team">
+<h1>The detectives</h1>
+<nav aria-label="Select a model">
+<button type="button" data-view="team" aria-pressed="true">All three</button>
+<button type="button" data-view="reporter" aria-pressed="false">Reporter</button>
+<button type="button" data-view="detective" aria-pressed="false">Detective</button>
+<button type="button" data-view="analyst" aria-pressed="false">Analyst</button>
+</nav>
+<nav aria-label="Select an animation">
+<button type="button" data-clip="1" aria-pressed="true">1 Idle</button>
+<button type="button" data-clip="2" aria-pressed="false">2 Investigating</button>
+<button type="button" data-clip="3" aria-pressed="false">3 Success</button>
+</nav>
+<section>
+<figure><figcaption>Original footage</figcaption><div class="reference"><video muted playsinline loop src="/media/3.mp4#t=0.01" aria-label="Original detectives"></video></div></figure>
+<figure><figcaption>Live 3D</figcaption><canvas aria-label="Detective model. Drag or use arrow keys to rotate." tabindex="0"></canvas></figure>
+</section>
+<p role="status">Loading the detectives…</p>
+<footer><button id="zoom" type="button">Close-up</button><button id="reset" type="button">Front view</button><a href="/media/detective.glb" download>Download GLB</a></footer>
+</main>
+<script type="module" src="/src/detective.ts"></script>
+</body>
+</html>

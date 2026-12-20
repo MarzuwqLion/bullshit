@@ -1,11 +1,12 @@
 import { ArrowLeft, BookOpen, CircleHelp, ScanLine } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { checkHealth } from "./api";
-import { BackgroundVideo } from "./components/BackgroundVideo";
 import { Composer } from "./components/Composer";
+import { DetectiveStudio } from "./components/DetectiveStudio";
 import { FaqPage } from "./components/FaqPage";
 import { Library } from "./components/Library";
 import { ReportView } from "./components/ReportView";
+import { VerdictFlood } from "./components/VerdictFlood";
 import { Waiting } from "./components/Waiting";
 import { type Page, usePage } from "./navigation";
 import { blank, defaultOptions, type Screen, settingsOf, useCheck } from "./useCheck";
@@ -61,6 +62,7 @@ export default function App() {
   const reading = page !== "home" || screen === "report";
   return (
     <div className="shell">
+      <VerdictFlood report={page === "home" && screen === "report" ? result?.report : undefined} />
       <header className="topbar">
         <a
           className="brand"
@@ -112,63 +114,56 @@ export default function App() {
         </nav>
       </header>
       <main className={reading ? "reading" : "stage"} tabIndex={-1} aria-label={mainLabel(page, screen)}>
+        {page === "home" && <DetectiveStudio screen={screen} />}
         {page === "library" ? (
           <Library />
         ) : page !== "home" ? (
           <FaqPage privacy={page === "privacy"} limit={limit} onBack={() => navigate("home")} />
         ) : screen === "report" && result ? (
-          <>
-            <BackgroundVideo clip={3} />
-            <ReportView
-              report={result.report}
-              earlier={result.earlier}
-              example={result.example}
-              onCompare={() =>
-                void checker.check(
-                  { text: result.report.extracted_text, image: null },
-                  { mode: result.report.mode, reference_date: null },
-                  result.report,
-                )
-              }
-              onEdit={() => {
-                checker.setOptions(settingsOf(result.report));
-                checker.edit({ text: result.report.extracted_text, image: null }, result.example);
-              }}
-              onNew={() => {
-                checker.setOptions(defaultOptions);
-                checker.edit(blank, true);
-              }}
-              onRetry={() => {
-                performance.mark("check:retry");
-                void checker.check(result.submitted, settingsOf(result.report), result.earlier);
-              }}
-              onHelp={() => navigate("faq")}
-            />
-          </>
+          <ReportView
+            report={result.report}
+            earlier={result.earlier}
+            example={result.example}
+            onCompare={() =>
+              void checker.check(
+                { text: result.report.extracted_text, image: null },
+                { mode: result.report.mode, reference_date: null },
+                result.report,
+              )
+            }
+            onEdit={() => {
+              checker.setOptions(settingsOf(result.report));
+              checker.edit({ text: result.report.extracted_text, image: null }, result.example);
+            }}
+            onNew={() => {
+              checker.setOptions(defaultOptions);
+              checker.edit(blank, true);
+            }}
+            onRetry={() => {
+              performance.mark("check:retry");
+              void checker.check(result.submitted, settingsOf(result.report), result.earlier);
+            }}
+            onHelp={() => navigate("faq")}
+          />
+        ) : screen === "checking" ? (
+          <Waiting image={!!draft.image} started={checker.started} stop={checker.stop} />
         ) : (
-          <>
-            <BackgroundVideo clip={screen === "checking" ? 2 : 1} />
-            {screen === "checking" ? (
-              <Waiting image={!!draft.image} started={checker.started} stop={checker.stop} />
-            ) : (
-              <Composer
-                draft={draft}
-                error={checker.error}
-                limit={limit}
-                options={checker.options}
-                onOptions={checker.setOptions}
-                onFile={checker.setImage}
-                onText={text => {
-                  checker.setDraft({ image: null, text });
-                  checker.setError("");
-                }}
-                onSubmit={() => void checker.check(draft)}
-                onPrivacy={() => navigate("privacy")}
-                onPrevious={result ? () => checker.setScreen("report") : undefined}
-                onExample={checker.showExample}
-              />
-            )}
-          </>
+          <Composer
+            draft={draft}
+            error={checker.error}
+            limit={limit}
+            options={checker.options}
+            onOptions={checker.setOptions}
+            onFile={checker.setImage}
+            onText={text => {
+              checker.setDraft({ image: null, text });
+              checker.setError("");
+            }}
+            onSubmit={() => void checker.check(draft)}
+            onPrivacy={() => navigate("privacy")}
+            onPrevious={result ? () => checker.setScreen("report") : undefined}
+            onExample={checker.showExample}
+          />
         )}
       </main>
     </div>

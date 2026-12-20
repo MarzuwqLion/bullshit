@@ -131,7 +131,6 @@ main > * {
 /* Buttons and links */
 .nav:hover,
 .quiet:hover,
-.motion:hover,
 .secondary:hover {
   background: var(--wash);
   color: var(--blue);
@@ -188,25 +187,19 @@ main > * {
 .studio {
   position: relative;
 }
-.studio video {
+.studio canvas {
+  background: center / 100% 100% no-repeat;
+}
+.studio canvas,
+.studio img {
   width: 100%;
   display: block;
   aspect-ratio: 16 / 9;
+  height: auto;
   mask-image: radial-gradient(ellipse 81% 98% at 50% 50%, black 62%, transparent 91%);
 }
 .stage .studio {
   margin: 0 -6%;
-}
-.motion {
-  position: absolute;
-  bottom: -50px;
-  left: calc(50% - 22px);
-  width: 44px;
-  color: var(--muted);
-  border-radius: 50%;
-}
-.motion svg {
-  fill: currentColor;
 }
 
 /* The illustration steps aside on a report. */
@@ -220,10 +213,6 @@ main > * {
   width: 144px;
   top: -8px;
   right: 0;
-}
-.reading .motion {
-  left: -32px;
-  bottom: 8px;
 }
 
 /* Page headings and ledes shared by every screen. */
@@ -369,10 +358,6 @@ details[open] {
     width: min(56%, 230px);
     margin: 0 auto 12px;
   }
-  .stage .motion {
-    left: 100%;
-    bottom: 0;
-  }
   .reading {
     margin-top: 18px;
   }
@@ -400,15 +385,11 @@ details[open] {
     display: none;
   }
   .stage .studio {
-    max-width: 146px;
+    max-width: 205px;
   }
   .reading .studio {
     width: 98px;
     top: 0;
-  }
-  .reading .motion {
-    left: -36px;
-    bottom: 0;
   }
   .finding {
     padding: 16px;
@@ -437,7 +418,7 @@ details[open] {
     font-size: 1.1rem;
   }
   .stage .studio {
-    max-width: 112px;
+    max-width: 172px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
