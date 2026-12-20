@@ -188,7 +188,8 @@ export async function assessClaim(
   }
   return {
     resolved: true,
-    retry: thin,
+    // An undecided score also asks to look again: more evidence often settles it.
+    retry: thin || scoreToTier(truthScore) === "MIXED",
     claim,
     investigation,
     sources,

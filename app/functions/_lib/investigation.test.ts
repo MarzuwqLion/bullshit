@@ -530,10 +530,10 @@ describe("Calibration telemetry", () => {
 });
 
 describe("Pages verification requests", () => {
-  function post(image: boolean, mode: string, reference_date: string, extra: Record<string, unknown> = {}) {
+  function post(image: boolean, mode: string, reference_date: string | null, extra: Record<string, unknown> = {}) {
     const form = new FormData();
     form.set("mode", mode);
-    form.set("reference_date", reference_date);
+    if (reference_date) form.set("reference_date", reference_date);
     form.set("file", new Blob(["png"], { type: "image/png" }), "image.png");
     const request = new Request("https://local.test/api/verify", {
       method: "POST",
@@ -597,20 +597,39 @@ describe("Pages verification requests", () => {
       }),
     );
     const writeDataPoint = vi.fn();
-    const response = await post(image, "investigative", date, { TELEMETRY_DATASET: { writeDataPoint } });
-    expect(response.status).toBe(200);
-    const report = VerificationReportSchema.parse(await response.json());
-    expect(report).toMatchObject({ mode: "investigative", reference_date: date });
-    expect(report.claims[0].investigation?.review).toBe("agreed");
-    const searches = requests.filter(r => r.url.includes("tavily"));
-    expect(searches).toHaveLength(5);
-    expect(searches.every(r => r.body.end_date === date)).toBe(true);
+    const send = async (cutoff: string | null) => {
+      requests.length = 0;
+      const response = await post(image, "investigative", cutoff, { TELEMETRY_DATASET: { writeDataPoint } });
+      expect(response.status).toBe(200);
+      const report = VerificationReportSchema.parse(await response.json());
+      expect(report).toMatchObject({ mode: "investigative", reference_date: cutoff });
+      const searches = requests.filter(r => r.url.includes("tavily"));
+      expect(searches).toHaveLength(5);
+      expect(searches.every(r => (r.body.end_date ?? null) === cutoff)).toBe(true);
+      expect(requests.every(r => r.init.signal)).toBe(true);
+      return report;
+    };
+
+    const current = await send(null);
+    expect(current.claims[0]).toMatchObject({ tier: "VERIFIED", investigation: { review: "agreed" } });
     const review = requests.find(r => r.url === "https://review.test/v1/chat/completions");
     expect(review?.body.model).toBe("independent");
     expect(review?.init.headers).toMatchObject({ Authorization: "Bearer test-review" });
     expect(JSON.stringify(review?.body)).not.toContain("stance_confidence");
-    expect(requests.every(r => r.init.signal)).toBe(true);
     expect(writeDataPoint).toHaveBeenCalledOnce();
+
+    // The search provider's date says when a page first appeared, not when its text was
+    // written, so under a cutoff the same result is set aside before scoring or review.
+    const dated = await send(date);
+    expect(dated.claims[0]).toMatchObject({
+      outcome: "historical_gap",
+      sources: [],
+      investigation: { historical_excluded: 1 },
+    });
+    const scoredSources = (r: (typeof requests)[number]) =>
+      (r.body.state as { sources?: unknown } | undefined)?.sources;
+    expect(requests.some(r => r.url.includes("review.test") || scoredSources(r))).toBe(false);
+    expect(writeDataPoint).toHaveBeenCalledTimes(2);
     const written = JSON.stringify(writeDataPoint.mock.calls);
     for (const secret of [claim, "nasa.gov", "http", "bridge"]) expect(written).not.toContain(secret);
   });

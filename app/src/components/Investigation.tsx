@@ -13,7 +13,7 @@ import "./Investigation.css";
 export const modes = {
   standard: {
     label: "Standard",
-    hint: "One search per claim, and a second pass if the first finds too little. Best for a quick check.",
+    hint: "One search per claim, and a second pass if the first finds too little or comes back mixed. Best for a quick check.",
   },
   deep: { label: "Deep", hint: "Up to three searches per claim, including counterevidence and original records." },
   investigative: {
@@ -78,8 +78,8 @@ export function InvestigationOptions({
         />
       </label>
       <small>
-        Leave blank for the latest evidence. A date excludes later or undated sources, but doesn’t recover older
-        versions of edited pages.
+        Leave blank for the latest evidence. With a date, a source counts only if its text can be dated to that day or
+        earlier. Live search can’t show that yet, so a dated check currently ends as “Historical evidence gap”.
       </small>
       {value.reference_date && (
         <button type="button" className="link" onClick={() => onChange({ ...value, reference_date: null })}>

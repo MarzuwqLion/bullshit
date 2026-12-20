@@ -9,8 +9,8 @@ Everything runs on Cloudflare: the React UI and `/api/*` endpoints on Pages, an 
 `functions/_lib/workflow.ts` runs four fixed stages:
 
 1. `atomize_claims` — an OpenAI model splits the input into claims; a Jev checkability score drops opinions.
-2. `retrieve_evidence` — bounded Tavily searches per claim (1, 3 or 5 for standard, deep or investigative mode), with an optional historical cutoff date. Code assigns each source a publisher tier and selects the strongest; claims about the past year search the news index first.
-3. `evaluate_claims` — Jev scores evidence sufficiency, truth and per-source stance. Deterministic gates force `UNVERIFIED` without direct evidence, cap `VERIFIED` without a reference source or two established publishers, and remove any URL that wasn't retrieved. A claim the gates can't settle repeats stages 2 and 3 once, within the request budget. An optional second model can veto in investigative mode.
+2. `retrieve_evidence` — bounded Tavily searches per claim (1, 3 or 5 for standard, deep or investigative mode), with an optional historical cutoff date. A check with a cutoff is withheld for now, because live search cannot date a page's text. Code assigns each source a publisher tier and selects the strongest; claims about the past year search the news index first.
+3. `evaluate_claims` — Jev scores evidence sufficiency, truth and per-source stance. Deterministic gates force `UNVERIFIED` without direct evidence, cap `VERIFIED` without a reference source or two established publishers, and remove any URL that wasn't retrieved. A claim left withheld, mixed or thinly refuted repeats stages 2 and 3 once, within the request budget. An optional second model can veto in investigative mode.
 4. `synthesize_report` — tiers (`VERIFIED`, `MOSTLY_TRUE`, `MIXED`, `MISLEADING`, `FALSE`, `UNVERIFIED`) and an overall verdict that a false claim can't be averaged away.
 
 See [`AGENTS.md`](AGENTS.md) for the invariants and [`docs/adr/`](docs/adr/) for the reasoning behind them.

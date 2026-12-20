@@ -28,7 +28,7 @@ const outcomes: Record<Exclude<ClaimOutcome, "assessed">, { badge: string; summa
     badge: "Historical evidence gap",
     summary: "insufficient evidence dated by the cutoff",
     detail:
-      "We couldn’t establish this from sources dated on or before your cutoff. Try a later date or compare with today.",
+      "We couldn’t confirm that any source’s text dates from on or before your cutoff. Search shows pages as they read today, so a publication date isn’t proof. Compare with today’s evidence instead.",
   },
   review_disagreement: {
     badge: "Assessments disagree",

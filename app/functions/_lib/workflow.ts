@@ -157,8 +157,9 @@ export async function runVerificationPipeline(
     claims.map((claim, index) => schedule(() => assessClaim(context, claim, searches[index]))),
   );
 
-  // One bounded second pass (ADR-007): claims the gates could not settle repeat stages 2 and 3
-  // once with the next planned searches, in claim order, while the subrequest budget lasts.
+  // One bounded second pass (ADR-007): claims the first pass left unsettled repeat stages 2 and 3
+  // once with the next planned searches while the subrequest budget lasts. Withheld claims go
+  // first, then rated ones that are mixed or thinly sourced, each in claim order.
   const again = assessments
     .flatMap((assessment, index) => {
       const first = searches[index];
@@ -166,6 +167,7 @@ export async function runVerificationPipeline(
         first.status === "fulfilled" && first.value.searches_attempted < plannedSearchCount(requests[index].recent);
       return assessment.retry && unused ? [{ index, first: first.value }] : [];
     })
+    .sort((a, b) => Number(assessments[a.index].resolved) - Number(assessments[b.index].resolved))
     .slice(0, plan.secondPasses(claims.length));
   if (again.length) {
     executedNodes.push("retrieve_evidence");

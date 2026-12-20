@@ -31,6 +31,10 @@ export interface ExplanationGeneratorPort {
 export type SearchTopic = "general" | "news";
 
 export interface EvidenceRetrieverPort {
+  // With a referenceDate, return a published_date only when the excerpt is known to be the text
+  // as it stood by that date, such as an archived copy. The first-publication date of a page
+  // that can still be edited does not qualify: retrieval accepts any date up to the cutoff as
+  // proof and sets undated results aside.
   search(
     query: string,
     referenceDate?: string | null,

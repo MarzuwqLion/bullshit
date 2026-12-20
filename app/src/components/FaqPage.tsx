@@ -71,15 +71,16 @@ export function FaqPage({ privacy, limit, onBack }: { privacy: boolean; limit: n
       </p>
       <h2>Which check should I use?</h2>
       <p>
-        Standard runs one search per claim. If that finds too little, it runs one more pass with two extra searches.
-        Deep also looks for counterevidence and original records. Investigative adds searches for historical reporting
-        and corrections, plus a second assessment when configured. A search budget limits how much work a long post can
-        trigger, so on a long post only some claims get the second pass.
+        Standard runs one search per claim. If that finds too little or the result is mixed, it runs one more pass with
+        two extra searches. Deep also looks for counterevidence and original records. Investigative adds searches for
+        historical reporting and corrections, plus a second assessment when configured. A search budget limits how much
+        work a long post can trigger, so on a long post only some claims get the second pass.
       </p>
       <p>
-        Set a cutoff to restrict evidence to dated sources published by that day. Publication dates don’t establish when
-        an event happened. A later correction may have changed an older page. Comparing two checks shows differences in
-        findings, not proof of a change in the world.
+        A cutoff asks what could be shown by that day, so a source counts only if its text can be dated to the cutoff or
+        earlier. Search returns pages as they read today, and the date a page first appeared doesn’t prove when its text
+        was written. Until archived copies are checked, a check with a cutoff ends as “Historical evidence gap”.
+        Comparing two checks shows differences in findings, not proof of a change in the world.
       </p>
       <h2>How do you decide?</h2>
       <ol>

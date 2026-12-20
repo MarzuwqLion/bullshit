@@ -278,6 +278,33 @@ describe("Bounded second pass", () => {
     expect(report.overall_tier).toBe("FALSE");
   });
 
+  it("looks again when the first result is mixed, and keeps it if nothing more is found", async () => {
+    const settled = await check({
+      search: query => [page(query === claim ? "reuters.com" : "apnews.com")],
+      score: evidence => scored(evidence.length > 1 ? 0.95 : 0.5, 0.9, evidence),
+    });
+    expect(settled.executedNodes).toEqual(twoPasses);
+    expect(settled.scorings).toHaveLength(2);
+    expect(settled.report.claims[0]).toMatchObject({
+      tier: "VERIFIED",
+      outcome: "assessed",
+      investigation: { second_pass: true, searches_attempted: 3 },
+    });
+
+    const unchanged = await check({
+      search: () => [page("reuters.com")],
+      score: evidence => scored(0.5, 0.9, evidence),
+    });
+    expect(unchanged.executedNodes).toEqual(twoPasses);
+    expect(unchanged.scorings).toHaveLength(1);
+    expect(unchanged.report.claims[0]).toMatchObject({
+      tier: "MIXED",
+      truth_score: 50,
+      outcome: "assessed",
+      investigation: { second_pass: true, searches_attempted: 3 },
+    });
+  });
+
   it("keeps the first assessment when the second pass cannot be scored or searched", async () => {
     const outage = await check({
       search: query => [page(query === claim ? "blog.example" : "other.example")],
@@ -339,6 +366,24 @@ describe("Bounded second pass", () => {
     // Worst case with retries: atomize and checkability, then scoring and explanation, plus searches.
     const attempts = 2;
     expect(attempts * (2 + scorings.length + claims.length) + queries.length).toBeLessThanOrEqual(50);
+  });
+
+  it("gives a scarce second pass to a withheld claim before a mixed one", async () => {
+    const claims = Array.from({ length: 8 }, (_, n) => `Statement number ${n} happened.`);
+    const { report, queries } = await check({
+      claims,
+      search: query => [page(claims.includes(query) ? `first${claims.indexOf(query)}.example` : "second.example")],
+      // The first claim is mixed, the second is withheld and the rest are settled.
+      score: (evidence, _call, text) => {
+        if (text === claims[0]) return scored(0.5, 0.9, evidence);
+        return text === claims[1] ? scored(0.9, 0.4, evidence) : scored(0.7, 0.9, evidence);
+      },
+    });
+    expect(report.claims.map(item => item.tier).slice(0, 3)).toEqual(["MIXED", "UNVERIFIED", "MOSTLY_TRUE"]);
+    expect(report.claims.filter(item => item.investigation?.second_pass).map(item => item.claim_id)).toEqual([
+      "claim_2",
+    ]);
+    expect(queries).toHaveLength(8 + 2);
   });
 });
 
@@ -514,6 +559,49 @@ describe("Provider requests", () => {
     expect(sent().body.include_domains).toBeUndefined();
     expect(sent().body.include_domains_mode).toBeUndefined();
     expect(sent().body.exclude_domains).toContain("brainly.com");
+  });
+
+  it("does not vouch for a search provider's publication date under a cutoff", async () => {
+    // A page first published in 2024 that now describes a July 2026 event.
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({
+        results: [
+          {
+            url: "https://www.britannica.com/event/final",
+            title: "Final",
+            content: "Spain won the final in July 2026.",
+            score: 0.9,
+            published_date: "2024-12-04",
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const retriever = new TavilySearchClient(settings);
+    expect((await retriever.search(claim))[0].published_date).toBe("2024-12-04");
+    expect((await retriever.search(claim, "2026-06-01"))[0].published_date).toBeNull();
+
+    const evaluateClaim = vi.fn();
+    const { report } = await runVerificationPipeline(
+      extractFromText(claim),
+      settings,
+      {
+        atomizer: { atomizeClaims: async () => ({ claims: [claim] }) },
+        scorer: { scoreCheckability: async () => ({ 0: 1 }), evaluateClaim },
+        explainer: { generateExplanation: async () => ({ reasoning: "Spain won.", cited_urls: [] }) },
+        retriever,
+        asOfDate,
+      },
+      { reference_date: "2026-06-01" },
+    );
+    expect(evaluateClaim).not.toHaveBeenCalled();
+    expect(report.overall_tier).toBe("UNVERIFIED");
+    expect(report.claims[0]).toMatchObject({
+      tier: "UNVERIFIED",
+      outcome: "historical_gap",
+      sources: [],
+      investigation: { historical_excluded: 1 },
+    });
   });
 
   it("gives the scorer the policy tier and asks it about the text, not the publisher", async () => {

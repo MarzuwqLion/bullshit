@@ -15,7 +15,7 @@ All application code lives in `app/`; run commands from there.
    - `workflow.ts` only orchestrates; stage logic lives in `retrieval.ts`, `evaluation.ts` and `synthesis.ts`.
    - Exactly four stages in order: `atomize_claims -> retrieve_evidence -> evaluate_claims -> synthesize_report`.
    - No autonomous tool-calling loops or routing that can skip retrieval or evaluation. Investigation modes change only the bounded number of searches.
-   - The only repetition allowed is one bounded second pass: a claim the gates could not settle may repeat `retrieve_evidence` and `evaluate_claims` once. Code decides it from the first outcome, never a model, and only while `requestPlan.secondPasses` finds room in the budget.
+   - The only repetition allowed is one bounded second pass: a claim the first pass left unsettled (withheld for lack of evidence, rated `MIXED`, or rated `FALSE` without corroboration) may repeat `retrieve_evidence` and `evaluate_claims` once. Withheld claims take the budget first. Code decides it from the first outcome, never a model, and only while `requestPlan.secondPasses` finds room in the budget.
    - Every request must fit the Pages 50-subrequest budget reserved by `requestPlan`.
    - Rationale: [ADR-002](docs/adr/002-deterministic-linear-graph.md), [ADR-007](docs/adr/007-source-tiers-and-bounded-second-pass.md).
 
@@ -24,6 +24,7 @@ All application code lives in `app/`; run commands from there.
    - A deterministic gate MUST force `tier = UNVERIFIED` and cap `truth_score <= unverifiedMaxScore` whenever no relevant direct evidence survives OR `evidence_sufficiency < evidenceSufficiencyThreshold`.
    - Source tiers (`reference`, `established`, `unknown`, `low`) and the blocklist are assigned by code in `domainPolicy.ts` from the URL. Prompts must not ask a model to judge a publisher's authority.
    - `VERIFIED` requires a supporting `reference` source, or `established` publishers from two estimated origin groups. `low` sources never count as direct evidence or corroboration.
+   - Under a cutoff, a source is eligible only when its retriever vouches that the excerpt is the text as it stood by that date (`EvidenceRetrieverPort`). A search provider's first-publication date does not qualify, so `tavilyClient.ts` returns no dates under a cutoff and the claim ends as `historical_gap`.
    - A claim's `kind` (`factual`, `prediction`, `untestable`) only selects reader copy; it never enters scoring.
    - An explanation whose opening contradicts its tier (`contradictsTier`) is replaced by the fallback text and loses its citations.
    - Every `CitedSource.url`, every citation and every inline URL in `reasoning` MUST be one of the URLs retrieved for that claim and use only `http://` or `https://`.

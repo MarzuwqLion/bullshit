@@ -27,7 +27,7 @@ export class TavilySearchClient implements EvidenceRetrieverPort {
       search_depth: "advanced",
       max_results: maxResults,
       include_answer: false,
-      // Without this the general index returns no dates, and a cutoff would exclude every source.
+      // The general index returns no dates unless asked.
       include_published_date: true,
       exclude_domains: [...BLOCKED_DOMAINS],
     };
@@ -70,7 +70,10 @@ export class TavilySearchClient implements EvidenceRetrieverPort {
           domain,
           snippet: entry.content.trim().slice(0, MAX_SNIPPET_CHARS),
           score: entry.score,
-          published_date: entry.published_date?.trim() || null,
+          // Tavily's date says when a page first appeared, while the excerpt is the page as it
+          // reads today. That cannot vouch for the text under a cutoff (see ports.ts), so no
+          // date is returned and retrieval sets the result aside.
+          published_date: referenceDate ? null : entry.published_date?.trim() || null,
         }),
       );
       if (items.length >= maxResults) break;

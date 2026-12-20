@@ -92,7 +92,10 @@ export function ReportView({ report, earlier, example, onEdit, onNew, onHelp, on
       </div>
       {report.reference_date && (
         <div className="notice">
-          <p>Only evidence dated on or before the cutoff was eligible. Search results can reflect later edits.</p>
+          <p>
+            Only sources whose text could be dated on or before the cutoff were eligible. Search returns pages as they
+            read today.
+          </p>
           <button type="button" className="secondary" onClick={onCompare}>
             Recheck text against today’s evidence
           </button>

@@ -27,8 +27,8 @@ Use fresh names for explicit outputs. Default timestamped reports, submissions i
 and review queues live under ignored `evals/reports/`. Do not upload that entire directory to CI.
 
 **Measured synthetic regression result**, task
-`03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11`, Pages `0.5.0`
-(the same counts as `0.4.0-cf`):
+`03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11`, Pages `0.5.1`
+(the same counts as `0.5.0` and `0.4.0-cf`):
 
 - Fixed, always-abstain control: 2/5 cases, 1/5 target claims, 2/2 abstentions, 0/1 symmetry.
   No forecasts, hence no Brier score.
