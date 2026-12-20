@@ -1,23 +1,44 @@
 import { SlidersHorizontal } from "lucide-react";
 import { displayDate } from "../findings";
-import type { CheckOptions, CitedSource, ClaimVerdict, InvestigationMode, VerificationReport } from "../types";
+import type {
+  CheckOptions,
+  CitedSource,
+  ClaimVerdict,
+  InvestigationMode,
+  SourceTier,
+  VerificationReport,
+} from "../types";
 import "./Investigation.css";
 
 export const modes = {
-  standard: { label: "Standard", hint: "One search per claim. Best for a quick check." },
+  standard: {
+    label: "Standard",
+    hint: "One search per claim, and a second pass if the first finds too little. Best for a quick check.",
+  },
   deep: { label: "Deep", hint: "Up to three searches per claim, including counterevidence and original records." },
   investigative: {
     label: "Investigative",
-    hint: "Up to five searches per claim, including historical context and corrections. An additional AI provider may review the claim and sources if configured.",
+    hint: "Up to five searches per claim, including historical context and corrections.",
   },
 } satisfies Record<InvestigationMode, { label: string; hint: string }>;
+
+// Say what Investigative does on this deployment, not what it could do elsewhere.
+function reviewHint(reviewer: boolean | undefined) {
+  if (reviewer === undefined) return " An additional AI provider may review the claim and sources if configured.";
+  return reviewer
+    ? " A second AI model also reviews the claim and sources."
+    : " No second-model review is set up on this deployment.";
+}
 
 export function InvestigationOptions({
   value,
   onChange,
+  reviewer,
 }: {
   value: CheckOptions;
   onChange: (value: CheckOptions) => void;
+  // From /api/health; undefined until it answers.
+  reviewer?: boolean;
 }) {
   return (
     <details className="options">
@@ -42,7 +63,9 @@ export function InvestigationOptions({
         ))}
       </fieldset>
       <small>
-        {modes[value.mode].hint} {value.mode !== "standard" && "Uses more provider credits and may take longer."}
+        {modes[value.mode].hint}
+        {value.mode === "investigative" && reviewHint(reviewer)}{" "}
+        {value.mode !== "standard" && "Uses more provider credits and may take longer."}
       </small>
       <label className="cutoff">
         Evidence cutoff
@@ -66,6 +89,14 @@ export function InvestigationOptions({
     </details>
   );
 }
+
+// Assigned by publisher policy on the server, not by a model. Unknown publishers get no label.
+const tiers: Record<SourceTier, string> = {
+  reference: "Reference source",
+  established: "Established publisher",
+  unknown: "",
+  low: "Self-published",
+};
 
 const reviews = {
   not_requested: "",
@@ -172,6 +203,7 @@ export function EvidenceTrail({ claim, sources }: { claim: ClaimVerdict; sources
           {details.searches_attempted
             ? `${details.searches_attempted - details.searches_failed} of ${details.searches_attempted} searches completed.`
             : "No live searches performed."}
+          {details.second_pass && " A second pass looked for more evidence."}
           {details.historical_excluded > 0 && ` ${details.historical_excluded} results excluded by the date filter.`}
         </p>
         {linked.map(group => (
@@ -190,6 +222,7 @@ export function EvidenceTrail({ claim, sources }: { claim: ClaimVerdict; sources
                     <a href={source.url} target="_blank" rel="noreferrer">
                       {source.domain || source.title}
                     </a>
+                    {tiers[source.tier] && ` · ${tiers[source.tier]}`}
                     {source.primary_candidate && " · Possible primary record"}
                     {source.attribution && ` · ${source.attribution}`}
                     {related.length > 0 && ` · Related to ${related.map(n => `[${n}]`).join(", ")}`}

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-11 (originally a LangGraph `StateGraph`; ported to Pages Functions by ADR-006)
+- **Amended by:** ADR-007, which allows one bounded, code-decided repeat of `retrieve_evidence` and `evaluate_claims` for a claim the gates could not settle
 
 ## Context
 

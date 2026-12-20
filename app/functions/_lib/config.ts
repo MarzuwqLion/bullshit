@@ -17,6 +17,7 @@ export interface AppEnv extends RateLimitEnv, TelemetryEnv {
   JEV_TIMEOUT_SECONDS?: string;
   MAX_CLAIMS?: string;
   TAVILY_MAX_RESULTS?: string;
+  TAVILY_PREFER_DOMAINS?: string;
   EVIDENCE_SUFFICIENCY_THRESHOLD?: string;
   CHECKABILITY_THRESHOLD?: string;
   UNVERIFIED_MAX_SCORE?: string;
@@ -42,7 +43,10 @@ export interface PipelineConfig {
   jevTemperature: number;
   jevTimeoutMs: number;
   maxClaims: number;
+  // Candidates fetched per search. Tavily bills per request, so a wider pool costs nothing extra.
   tavilyMaxResults: number;
+  // Ask Tavily to favor reference and established publishers without hiding the rest of the web.
+  preferDomains: boolean;
   evidenceSufficiencyThreshold: number;
   checkabilityThreshold: number;
   unverifiedMaxScore: number;
@@ -80,7 +84,8 @@ export function resolveConfig(env: AppEnv): PipelineConfig {
     // Even the most expensive mode must fit at least one search, scoring,
     // review and explanation per claim under Pages' 50-subrequest limit.
     maxClaims: Math.min(11, Math.max(1, Math.floor(parseNum(env.MAX_CLAIMS, 8)))),
-    tavilyMaxResults: Math.min(5, Math.max(1, Math.floor(parseNum(env.TAVILY_MAX_RESULTS, 5)))),
+    tavilyMaxResults: Math.min(20, Math.max(1, Math.floor(parseNum(env.TAVILY_MAX_RESULTS, 15)))),
+    preferDomains: env.TAVILY_PREFER_DOMAINS?.trim().toLowerCase() !== "off",
     evidenceSufficiencyThreshold: parseNum(env.EVIDENCE_SUFFICIENCY_THRESHOLD, 0.5),
     checkabilityThreshold: parseNum(env.CHECKABILITY_THRESHOLD, 0.5),
     unverifiedMaxScore: Math.max(0, Math.min(100, Math.floor(parseNum(env.UNVERIFIED_MAX_SCORE, 25)))),

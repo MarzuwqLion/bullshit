@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
+- **Amended by:** ADR-007, which moves the judgment of publisher authority from the sufficiency prompt to code. The gate itself is unchanged.
 
 ## Context
 

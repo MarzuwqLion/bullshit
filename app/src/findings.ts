@@ -1,4 +1,4 @@
-import type { ClaimOutcome, ClaimVerdict, VerdictTier } from "./types";
+import type { ClaimKind, ClaimOutcome, ClaimVerdict, VerdictTier } from "./types";
 
 export const labels: Record<VerdictTier, string> = {
   VERIFIED: "Verified",
@@ -52,6 +52,24 @@ const outcomes: Record<Exclude<ClaimOutcome, "assessed">, { badge: string; summa
   },
 };
 
+// A prediction or an untestable claim needs different advice from "add a date and try again".
+const uncheckable: Record<Exclude<ClaimKind, "factual">, { summary: string; detail: string }> = {
+  prediction: {
+    summary: "this is a prediction that can’t be checked yet",
+    detail: "This is a prediction about something that hasn’t happened yet, so it can’t be checked now.",
+  },
+  untestable: {
+    summary: "no evidence could confirm or refute this claim",
+    detail: "This claim is worded so that no evidence could confirm or refute it, so it can’t be checked.",
+  },
+};
+
+// Reports saved before claim kinds existed have no kind; treat them as factual.
+function withheld(claim: ClaimVerdict) {
+  const evidenceGap = claim.outcome === "insufficient_evidence" || claim.outcome === "no_sources";
+  return evidenceGap && claim.kind && claim.kind !== "factual" ? uncheckable[claim.kind] : undefined;
+}
+
 export function interrupted(claim: ClaimVerdict) {
   return claim.outcome !== "assessed" && outcomes[claim.outcome].badge === incomplete;
 }
@@ -61,12 +79,14 @@ export function badge(claim: ClaimVerdict) {
 }
 
 export function summary(claim: ClaimVerdict) {
-  if (claim.outcome !== "assessed") return `Unverified — ${outcomes[claim.outcome].summary}.`;
+  if (claim.outcome !== "assessed") {
+    return `Unverified — ${(withheld(claim) ?? outcomes[claim.outcome]).summary}.`;
+  }
   return claim.tier === "UNVERIFIED" ? "Unverified — this does not mean the claim is false." : labels[claim.tier];
 }
 
 export function description(claim: ClaimVerdict) {
-  if (claim.outcome !== "assessed") return outcomes[claim.outcome].detail;
+  if (claim.outcome !== "assessed") return (withheld(claim) ?? outcomes[claim.outcome]).detail;
   return claim.tier === "UNVERIFIED" ? outcomes.insufficient_evidence.detail : claim.reasoning;
 }
 

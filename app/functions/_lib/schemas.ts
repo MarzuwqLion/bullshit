@@ -35,6 +35,17 @@ export type VerdictTier = z.infer<typeof VerdictTierSchema>;
 export const SourceStanceSchema = z.enum(["supports", "refutes", "context"]);
 export type SourceStance = z.infer<typeof SourceStanceSchema>;
 
+// Publisher tier assigned by domainPolicy.ts, never by a model (ADR-007).
+export const SourceTierSchema = z.enum(["reference", "established", "unknown", "low"]);
+export type SourceTier = z.infer<typeof SourceTierSchema>;
+
+// A reader-facing label for abstentions. It never enters scoring.
+export const ClaimKindSchema = z.enum(["factual", "prediction", "untestable"]);
+export type ClaimKind = z.infer<typeof ClaimKindSchema>;
+
+// The most sources one claim can cite, in any mode.
+export const MAX_CLAIM_SOURCES = 8;
+
 export const InvestigationModeSchema = z.enum(["standard", "deep", "investigative"]);
 export type InvestigationMode = z.infer<typeof InvestigationModeSchema>;
 
@@ -60,6 +71,7 @@ export const InvestigationDetailsSchema = z.object({
   signals: z.array(z.string()),
   review: z.enum(["not_requested", "not_configured", "agreed", "disagreed", "unavailable"]),
   historical_excluded: z.number().int().nonnegative(),
+  second_pass: z.boolean().default(false),
 });
 export type InvestigationDetails = z.infer<typeof InvestigationDetailsSchema>;
 
@@ -87,6 +99,7 @@ export const CitedSourceSchema = z.object({
   snippet: z.string().default(""),
   stance: SourceStanceSchema,
   stance_confidence: z.number().min(0).max(1).default(0),
+  tier: SourceTierSchema.default("unknown"),
   published_date: z.string().nullable().optional(),
   origin_group: z.string().default(""),
   attribution: z.string().default(""),
@@ -112,6 +125,7 @@ export const ClaimVerdictSchema = z
     claim_id: z.string().min(1),
     text: z.string().min(1),
     original_quote: z.string().default(""),
+    kind: ClaimKindSchema.default("factual"),
     outcome: ClaimOutcomeSchema.default("assessed"),
     investigation: InvestigationDetailsSchema.optional(),
     truth_score: z.number().int().min(0).max(100),
@@ -199,9 +213,12 @@ export interface FeedbackResponse {
   received: true;
 }
 
+// event_dates and kinds are aligned with claims. Both are optional so older ports still parse.
 export const AtomizedClaimsOutputSchema = z.object({
   claims: z.array(z.string()).default([]),
   original_quotes: z.array(z.string()).optional(),
+  event_dates: z.array(z.string()).optional(),
+  kinds: z.array(z.string()).optional(),
 });
 export type AtomizedClaimsOutput = z.infer<typeof AtomizedClaimsOutputSchema>;
 
@@ -216,7 +233,7 @@ export type GroundedExplanation = z.infer<typeof GroundedExplanationSchema>;
 export const ReviewDecisionSchema = z
   .object({
     decision: z.enum(["supports", "refutes", "mixed", "insufficient"]),
-    source_ids: z.array(z.string()).max(5),
+    source_ids: z.array(z.string()).max(MAX_CLAIM_SOURCES),
   })
   .strict();
 export type ReviewDecision = z.infer<typeof ReviewDecisionSchema>;

@@ -14,6 +14,7 @@ interface Props {
   options: CheckOptions;
   onOptions: (value: CheckOptions) => void;
   limit: number;
+  reviewer?: boolean;
   error: string;
   onFile: (file: File | null) => void;
   onText: (text: string) => void;
@@ -50,6 +51,7 @@ export function Composer({
   options,
   onOptions,
   limit,
+  reviewer,
   error,
   onFile,
   onText,
@@ -127,7 +129,7 @@ export function Composer({
             )}
           </>
         )}
-        <InvestigationOptions value={options} onChange={onOptions} />
+        <InvestigationOptions value={options} onChange={onOptions} reviewer={reviewer} />
         {error && (
           <p role="alert" id="check-error" className="error">
             {error}

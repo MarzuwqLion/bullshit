@@ -9,12 +9,21 @@ TYPESAFE_API_BASE_URL = "https://api.typesafe.ai/v1"
 JEV_MODEL = "jev-latest"
 JEV_TEMPERATURE = "1.0"
 MAX_CLAIMS = "8"
-TAVILY_MAX_RESULTS = "5"
+# Candidates fetched per search (1-20). Evidence selection then keeps the strongest
+# 5 per claim on Standard and up to 8 on the deeper modes.
+TAVILY_MAX_RESULTS = "15"
+# Searches prefer the publishers listed in functions/_lib/domainPolicy.ts while still
+# covering the rest of the web. Set to "off" to send no preference.
+# TAVILY_PREFER_DOMAINS = "off"
+# A comma-separated hard allowlist. When set, searches return only these domains.
+# TRUSTED_DOMAINS = "nasa.gov,reuters.com"
 EVIDENCE_SUFFICIENCY_THRESHOLD = "0.5"
 CHECKABILITY_THRESHOLD = "0.5"
 UNVERIFIED_MAX_SCORE = "25"
 
-# Optional independent review. Set REVIEW_API_KEY as a Pages secret.
+# Optional independent review for Investigative mode. Set REVIEW_API_KEY as a Pages secret.
+# Until both are set, Investigative runs without the second assessment and
+# /api/health reports configured_providers.reviewer = false.
 # REVIEW_MODEL = "your-review-model"
 # REVIEW_BASE_URL = "https://api.openai.com/v1"
 

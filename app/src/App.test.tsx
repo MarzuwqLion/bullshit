@@ -68,6 +68,19 @@ describe("the checker", () => {
     ]);
   });
 
+  it.each([
+    [{ reviewer: false }, "No second-model review is set up on this deployment."],
+    [{ reviewer: true }, "A second AI model also reviews the claim and sources."],
+    [undefined, "An additional AI provider may review the claim and sources if configured."],
+  ])("describes Investigative as this deployment runs it: %j", async (configured_providers, hint) => {
+    vi.stubGlobal("fetch", () => Promise.resolve(Response.json({ claim_limit: 8, configured_providers })));
+    render(<App />);
+    fireEvent.click(screen.getByText("Standard check"));
+    expect(screen.getByText(/a second pass if the first finds too little/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Investigative"));
+    expect(await screen.findByText(new RegExp(hint.replace(/\./g, "\\.")))).toBeTruthy();
+  });
+
   it("sends the chosen settings with an image and rejects a server silently ignoring them", async () => {
     post.mockResolvedValueOnce(Response.json(sample));
     render(<App />);

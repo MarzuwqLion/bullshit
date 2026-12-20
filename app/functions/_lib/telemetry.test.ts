@@ -23,6 +23,9 @@ const event: ClaimTelemetryEvent = {
   review: "not_requested",
   pipeline_version: "test-pipeline",
   prompt_version: "test-prompt",
+  kind: "factual",
+  strong_sources: 2,
+  second_pass: true,
 };
 
 function dataset() {
@@ -46,8 +49,9 @@ describe("Analytics Engine telemetry", () => {
         "test-pipeline",
         "test-prompt",
         "claim-1",
+        "factual",
       ],
-      doubles: [91, 0.82, 3, 2, 1],
+      doubles: [91, 0.82, 3, 2, 1, 2, 1],
     });
   });
 

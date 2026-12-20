@@ -1,6 +1,6 @@
 import { MissingConfigurationError, type PipelineConfig } from "./config";
-import { BLOCKED_DOMAINS, extractDomain, isBlockedDomain } from "./domainPolicy";
-import type { EvidenceRetrieverPort } from "./ports";
+import { BLOCKED_DOMAINS, extractDomain, isBlockedDomain, PREFERRED_DOMAINS } from "./domainPolicy";
+import type { EvidenceRetrieverPort, SearchTopic } from "./ports";
 import { TavilyResponseSchema } from "./providerSchemas";
 import { HttpStatusError } from "./retry";
 import { type EvidenceItem, EvidenceItemSchema } from "./schemas";
@@ -10,21 +10,34 @@ const MAX_SNIPPET_CHARS = 1800;
 export class TavilySearchClient implements EvidenceRetrieverPort {
   constructor(private readonly config: PipelineConfig) {}
 
-  async search(query: string, referenceDate?: string | null, signal?: AbortSignal): Promise<EvidenceItem[]> {
+  async search(
+    query: string,
+    referenceDate?: string | null,
+    signal?: AbortSignal,
+    topic: SearchTopic = "general",
+  ): Promise<EvidenceItem[]> {
     if (!this.config.tavilyApiKey) {
       throw new MissingConfigurationError("TAVILY_API_KEY is required for evidence retrieval.");
     }
 
+    const maxResults = Math.min(20, this.config.tavilyMaxResults);
     const payload: Record<string, unknown> = {
-      api_key: this.config.tavilyApiKey,
       query,
+      topic,
       search_depth: "advanced",
-      max_results: Math.min(5, this.config.tavilyMaxResults),
+      max_results: maxResults,
       include_answer: false,
+      // Without this the general index returns no dates, and a cutoff would exclude every source.
+      include_published_date: true,
       exclude_domains: [...BLOCKED_DOMAINS],
     };
+    // TRUSTED_DOMAINS is an operator's hard allowlist. Otherwise prefer strong publishers
+    // while still searching the rest of the web.
     if (this.config.trustedDomains.length > 0) {
       payload.include_domains = this.config.trustedDomains;
+    } else if (this.config.preferDomains) {
+      payload.include_domains = [...PREFERRED_DOMAINS];
+      payload.include_domains_mode = "prefer";
     }
     if (referenceDate) payload.end_date = referenceDate;
 
@@ -32,7 +45,7 @@ export class TavilySearchClient implements EvidenceRetrieverPort {
     const response = await fetch("https://api.tavily.com/search", {
       method: "POST",
       redirect: "manual",
-      headers: { "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${this.config.tavilyApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       signal: signal ?? AbortSignal.timeout(10_000),
     });
@@ -60,7 +73,7 @@ export class TavilySearchClient implements EvidenceRetrieverPort {
           published_date: entry.published_date?.trim() || null,
         }),
       );
-      if (items.length >= 5) break;
+      if (items.length >= maxResults) break;
     }
     return items;
   }

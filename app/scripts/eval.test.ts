@@ -65,6 +65,46 @@ describe("benchmark guardrails", () => {
     expect(result.all_requests.cost.total_usd).toBe(0);
     expect(result.all_requests.latency.n).toBe(7);
   });
+  it("validates the effectiveness set and measures withheld verdicts, source quality and label mismatches", () => {
+    const set = select(datasetSchema.parse(load("effectiveness_cases.json")));
+    expect(set.cases).toHaveLength(23);
+    expect(set.cases.filter(c => c.expect_abstention)).toHaveLength(5);
+    expect(set.description).toMatch(/not been independently reviewed/);
+
+    // A settled claim that comes back unverified is withheld: not a reversal and not an outage.
+    expect(grade(swap, row("swap"))).toMatchObject({ withheld: false, explanationMismatch: 0 });
+    const held = row("swap");
+    Object.assign(held, { overall_tier: "UNVERIFIED", overall_score: 0 });
+    Object.assign(held.claims[0], { tier: "UNVERIFIED", outcome: "insufficient_evidence", truth_score: 25 });
+    held.claims[0].citations = [];
+    expect(grade(swap, held)).toMatchObject({ withheld: true, catastrophic: false, outage: false, passed: false });
+    // One withheld part of a multi-claim input counts too.
+    const partial = row("bundle");
+    Object.assign(partial.claims[0], { tier: "UNVERIFIED", outcome: "no_sources", truth_score: 0, citations: [] });
+    expect(grade(bundle, partial).withheld).toBe(true);
+    // Expected abstentions and outages are neither.
+    expect(grade(context, row("context")).withheld).toBeNull();
+    expect(grade(swap, { status: "timeout", id: swap.id }).withheld).toBeNull();
+
+    const mixed = row("swap");
+    mixed.claims[0].citations = [];
+    mixed.claims[0].sources = [
+      { url: "https://www.reuters.com/a", stance: "refutes" },
+      { url: "https://people.example.edu/b", stance: "refutes" },
+      { url: "https://unknown.example/c", stance: "context" },
+      { url: "https://brainly.com/question/d", stance: "context" },
+      { url: "https://writer.medium.com/e", stance: "context" },
+    ];
+    expect(grade(swap, mixed)).toMatchObject({ sources: 5, strongSources: 2, weakSources: 2 });
+    mixed.claims[0].reasoning = "The claim is TRUE.";
+    expect(grade(swap, mixed)).toMatchObject({ explained: 1, explanationMismatch: 1 });
+
+    expect(evaluate(dataset, settings, run).metrics).toMatchObject({
+      wrongly_withheld: { n: 0, total: 3, rate: 0 },
+      explanation_mismatch: { n: 0 },
+      weak_sources: { n: 0 },
+    });
+  });
   it("uses instrumented pre-cap probability, never overall_score or a substitute", () => {
     const p = row("image");
     expect(p.overall_score).toBe(79);

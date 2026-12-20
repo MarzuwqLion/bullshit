@@ -15,16 +15,20 @@ All application code lives in `app/`; run commands from there.
    - `workflow.ts` only orchestrates; stage logic lives in `retrieval.ts`, `evaluation.ts` and `synthesis.ts`.
    - Exactly four stages in order: `atomize_claims -> retrieve_evidence -> evaluate_claims -> synthesize_report`.
    - No autonomous tool-calling loops or routing that can skip retrieval or evaluation. Investigation modes change only the bounded number of searches.
+   - The only repetition allowed is one bounded second pass: a claim the gates could not settle may repeat `retrieve_evidence` and `evaluate_claims` once. Code decides it from the first outcome, never a model, and only while `requestPlan.secondPasses` finds room in the budget.
    - Every request must fit the Pages 50-subrequest budget reserved by `requestPlan`.
-   - Rationale: [ADR-002](docs/adr/002-deterministic-linear-graph.md).
+   - Rationale: [ADR-002](docs/adr/002-deterministic-linear-graph.md), [ADR-007](docs/adr/007-source-tiers-and-bounded-second-pass.md).
 
 3. **Programmatic evidence and URL guardrails (`evaluation.ts`, `verdicts.ts`, `schemas.ts`, `domainPolicy.ts`, `genealogy.ts`)**
    - TypeSafe Jev (`jev-latest`) scores `evidence_sufficient` (`Noul`), `claim_truth` (`Noul`) and per-source stances (`Choice`).
    - A deterministic gate MUST force `tier = UNVERIFIED` and cap `truth_score <= unverifiedMaxScore` whenever no relevant direct evidence survives OR `evidence_sufficiency < evidenceSufficiencyThreshold`.
-   - `VERIFIED` requires a high-trust source or two distinct estimated origin groups.
+   - Source tiers (`reference`, `established`, `unknown`, `low`) and the blocklist are assigned by code in `domainPolicy.ts` from the URL. Prompts must not ask a model to judge a publisher's authority.
+   - `VERIFIED` requires a supporting `reference` source, or `established` publishers from two estimated origin groups. `low` sources never count as direct evidence or corroboration.
+   - A claim's `kind` (`factual`, `prediction`, `untestable`) only selects reader copy; it never enters scoring.
+   - An explanation whose opening contradicts its tier (`contradictsTier`) is replaced by the fallback text and loses its citations.
    - Every `CitedSource.url`, every citation and every inline URL in `reasoning` MUST be one of the URLs retrieved for that claim and use only `http://` or `https://`.
    - The optional independent reviewer can only veto (abstain); it never raises a score. Manipulation signals are reader prompts only and never enter scoring.
-   - Rationale: [ADR-003](docs/adr/003-jev-probabilistic-scoring-and-gating.md), [ADR-004](docs/adr/004-anti-catastrophe-and-cloudflare-pages.md), [ADR-005](docs/adr/005-evidence-first-reports.md).
+   - Rationale: [ADR-003](docs/adr/003-jev-probabilistic-scoring-and-gating.md), [ADR-004](docs/adr/004-anti-catastrophe-and-cloudflare-pages.md), [ADR-005](docs/adr/005-evidence-first-reports.md), [ADR-007](docs/adr/007-source-tiers-and-bounded-second-pass.md).
 
 4. **Single contract and typed ports**
    - `functions/_lib/schemas.ts` (Zod) is the only API contract. The UI uses `src/types.ts`, which only re-exports inferred types. Never redeclare an API type in `src/`; the UI may `import type` from `functions/` but never import server code.
@@ -52,14 +56,14 @@ All application code lives in `app/`; run commands from there.
 - `functions/_lib/ports.ts` — provider interfaces.
 - `functions/_lib/prompts.ts` — versioned prompts and `PROMPT_VERSION`.
 - `functions/_lib/ingestion.ts` — decoupled extraction.
-- `functions/_lib/workflow.ts` — the four-stage orchestrator. Stages: `retrieval.ts` (search plans), `evaluation.ts` (per-claim scoring, gates and grounding), `synthesis.ts` (report and overall verdict). Helpers: `verdicts.ts` (tiers, abstentions, URL sanitizing), `genealogy.ts`, `domainPolicy.ts`, `adjudication.ts`, `signals.ts`.
+- `functions/_lib/workflow.ts` — the four-stage orchestrator and the bounded second pass. Stages: `retrieval.ts` (search plans, time scope and tier-aware selection), `evaluation.ts` (`assessClaim` for scoring and gates, `finalizeClaim` for review and grounding), `synthesis.ts` (report and overall verdict). Helpers: `verdicts.ts` (tiers, abstentions, URL sanitizing, explanation check), `genealogy.ts`, `domainPolicy.ts` (blocklist, source tiers, corroboration), `adjudication.ts`, `signals.ts`.
 - `functions/_lib/openaiAdapter.ts`, `jevClient.ts`, `tavilyClient.ts`, `telemetry.ts` (console or Analytics Engine), `retry.ts` — provider adapters.
 - `functions/_lib/library.ts` — D1/Vectorize claim library; `migrations/` holds its D1 schema.
-- `functions/_lib/*.test.ts` — architecture invariants, pipeline, investigation, report, feedback, library, provider-schema, rate-limit and telemetry tests.
+- `functions/_lib/*.test.ts` — architecture invariants, pipeline, investigation, hardening (tiers, selection, second pass, time scope), report, feedback, library, provider-schema, rate-limit and telemetry tests.
 - `workers/` — separate Cron/Queue maintenance Worker (`library.ts`), the rate-limiter Worker (`rateLimiter.ts`) and the offline review CLI.
 - `scripts/` — offline evaluation, replay, candidate generation and public comparison tooling.
 - `src/` — React + Vite UI consuming `VerificationReport`. `App.tsx` composes screens; `useCheck.ts` owns the check lifecycle and `navigation.ts` the pages; `reportText.ts` builds share, export and feedback text. Each component imports its own `Component.css`; `styles.css` holds only tokens, base controls, the shell and shared patterns.
-- `../evals/` — versioned golden cases and replay fixtures.
+- `../evals/` — versioned golden cases, the effectiveness set and replay fixtures.
 - `../docs/adr/` — why the guardrails exist.
 
 ## Mandatory Verification Loop
@@ -77,7 +81,7 @@ npm run verify
 **New external provider**
 1. Add the interface to `functions/_lib/ports.ts` and an optional field to `PipelineDependencies`.
 2. Write the adapter beside the others; parse every response with a schema in `providerSchemas.ts`; wrap calls in `retry.ts`.
-3. Count its subrequests in `requestPlan` so the 50-subrequest budget still holds; a failure must degrade only the affected claim.
+3. Count its subrequests in `requestPlan`, including in `secondPasses`, so the 50-subrequest budget still holds; a failure must degrade only the affected claim.
 4. Read keys and settings in `config.ts`; document them in `.dev.vars.example` and `wrangler.toml` (never commit secrets).
 5. Test with a fake through `PipelineDependencies`, including malformed responses and outages.
 

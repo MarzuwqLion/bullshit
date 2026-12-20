@@ -138,7 +138,9 @@ export async function runCase(
       outcome: a.outcome,
       reasoning: a.reasoning,
       investigation: a.investigation,
-      model_probability: forecasts.length === 1 && forecasts[0].text === a.text ? forecasts[0].probability : undefined,
+      // A second pass rescores the same claim; the last forecast is the one behind the verdict.
+      model_probability:
+        forecasts.length > 0 && forecasts.every(f => f.text === a.text) ? forecasts.at(-1)!.probability : undefined,
       sources: a.sources.map(({ url, stance }) => ({ url, stance })),
       citations: a.citations,
     })),

@@ -1,8 +1,8 @@
-import { extractDomain, publisherKey } from "./domainPolicy";
+import { extractDomain, publisherKey, sourceTier } from "./domainPolicy";
 import type { CitedSource, EvidenceItem } from "./schemas";
 
 export type LinkedEvidence = EvidenceItem &
-  Pick<CitedSource, "origin_group" | "attribution" | "primary_candidate" | "related_urls">;
+  Pick<CitedSource, "origin_group" | "attribution" | "primary_candidate" | "related_urls" | "tier">;
 
 function fingerprint(snippet: string) {
   const words =
@@ -140,6 +140,7 @@ export function linkEvidence(items: EvidenceItem[], signals: string[]): LinkedEv
         ? "Similar excerpt; original publisher uncertain."
         : "",
     primary_candidate: primaryCandidate(item),
+    tier: sourceTier(item.domain),
     related_urls: edges[i].map(j => items[j].url),
   }));
 }

@@ -27,12 +27,20 @@ export interface ExplanationGeneratorPort {
   ): Promise<GroundedExplanation>;
 }
 
+// "news" searches recent reporting and returns publication dates; "general" is the whole index.
+export type SearchTopic = "general" | "news";
+
 export interface EvidenceRetrieverPort {
-  search(query: string, referenceDate?: string | null, signal?: AbortSignal): Promise<EvidenceItem[]>;
+  search(
+    query: string,
+    referenceDate?: string | null,
+    signal?: AbortSignal,
+    topic?: SearchTopic,
+  ): Promise<EvidenceItem[]>;
 }
 
 export type RankedEvidence = EvidenceItem &
-  Partial<Pick<CitedSource, "origin_group" | "attribution" | "primary_candidate" | "related_urls">>;
+  Partial<Pick<CitedSource, "origin_group" | "attribution" | "primary_candidate" | "related_urls" | "tier">>;
 
 export type ReviewSource = Pick<
   CitedSource,

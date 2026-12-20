@@ -122,7 +122,7 @@ describe("Search planning and cutoffs", () => {
     });
   });
 
-  it("times out one search without losing other results and ranks primary records within five slots", async () => {
+  it("times out one search without losing other results and ranks the reference record first", async () => {
     vi.useFakeTimers();
     const aborted = vi.fn();
     let started = 0;
@@ -150,8 +150,9 @@ describe("Search planning and cutoffs", () => {
     const result = (await pending).report.claims[0];
     expect(aborted).toHaveBeenCalledOnce();
     expect(result).toMatchObject({ tier: "VERIFIED", investigation: { searches_failed: 2 } });
-    expect(result.sources).toHaveLength(5);
-    expect(result.sources[0]).toMatchObject({ primary_candidate: true, domain: "nasa.gov" });
+    // Deeper modes may cite up to eight sources, so all seven distinct candidates survive.
+    expect(result.sources).toHaveLength(7);
+    expect(result.sources[0]).toMatchObject({ primary_candidate: true, domain: "nasa.gov", tier: "reference" });
     expect(result.sources.some(s => s.domain === "other.org")).toBe(true);
     expect(JSON.stringify(result)).not.toContain("private");
   });

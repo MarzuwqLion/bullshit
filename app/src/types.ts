@@ -5,6 +5,7 @@ export type { ClaimSummary } from "../functions/_lib/librarySchemas";
 export type {
   CheckOptions,
   CitedSource,
+  ClaimKind,
   ClaimOutcome,
   ClaimVerdict,
   FeedbackIssue,
@@ -15,6 +16,7 @@ export type {
   InvestigationMode,
   PipelineMetadata,
   SourceStance,
+  SourceTier,
   VerdictTier,
   VerificationReport,
 } from "../functions/_lib/schemas";

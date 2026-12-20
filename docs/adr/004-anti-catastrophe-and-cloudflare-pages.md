@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
+- **Amended by:** ADR-007, which replaces "two distinct domains or one high-trust domain" with source tiers and extends the blocklist. The overall verdict caps are unchanged.
 
 ## Context
 

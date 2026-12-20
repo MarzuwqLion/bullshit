@@ -126,6 +126,7 @@ export class JevClient implements ProbabilisticScorerPort {
         domain: item.domain,
         url: item.url,
         published_date: item.published_date ?? null,
+        tier: item.tier ?? "unknown",
         origin_group: item.origin_group,
         attribution: item.attribution,
         primary_candidate: item.primary_candidate,

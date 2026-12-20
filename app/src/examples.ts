@@ -16,6 +16,7 @@ function exampleClaim(
     tier,
     claim_id: "",
     original_quote: text,
+    kind: "factual",
     outcome: "assessed",
     citations: [url],
     citation_passages: [],
@@ -26,6 +27,7 @@ function exampleClaim(
       searches_attempted: 0,
       searches_failed: 0,
       historical_excluded: 0,
+      second_pass: false,
       source_groups: 1,
       review: "not_requested",
       signals: text.includes("never")
@@ -44,6 +46,8 @@ function exampleClaim(
         snippet,
         published_date,
         stance_confidence: 0,
+        // Editorial examples carry no policy tier, so no publisher label is shown.
+        tier: "unknown",
         stance: tier === "VERIFIED" ? "supports" : "refutes",
       },
     ],

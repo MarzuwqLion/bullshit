@@ -1,6 +1,6 @@
 import { adjudicate } from "./adjudication";
 import type { PipelineConfig } from "./config";
-import { hasVerifiedCorroboration } from "./domainPolicy";
+import { hasCorroboration, tierOf } from "./domainPolicy";
 import type {
   ExplanationGeneratorPort,
   IndependentReviewerPort,
@@ -13,6 +13,7 @@ import { manipulationSignals } from "./signals";
 import {
   type Abstention,
   type AtomicClaim,
+  contradictsTier,
   parseStance,
   sanitizeInlineUrls,
   scoreToTier,
@@ -30,6 +31,21 @@ export interface EvaluationContext {
   reviewer?: IndependentReviewerPort;
 }
 
+// The scored state of one claim before review and explanation. `retry` asks the workflow
+// for the one bounded second search pass (ADR-007); it is a request, never a guarantee.
+export type Assessment =
+  | { resolved: false; retry: boolean; verdict: ClaimVerdict }
+  | {
+      resolved: true;
+      retry: boolean;
+      claim: AtomicClaim;
+      investigation: InvestigationDetails;
+      sources: CitedSource[];
+      sufficiency: number;
+      truthScore: number;
+      truthProb: number;
+    };
+
 // Sources Jev judged irrelevant are dropped; dependencies may only point at survivors.
 function survivingSources(evidence: RankedEvidence[], scores: JevClaimEvaluation): CitedSource[] {
   const sources = evidence.flatMap((item, index): CitedSource[] => {
@@ -43,6 +59,7 @@ function survivingSources(evidence: RankedEvidence[], scores: JevClaimEvaluation
         snippet: item.snippet,
         stance: parseStance(stance.choice),
         stance_confidence: stance.confidence,
+        tier: tierOf(item),
         published_date: item.published_date ?? null,
         origin_group: item.origin_group ?? "",
         attribution: item.attribution ?? "",
@@ -56,10 +73,11 @@ function survivingSources(evidence: RankedEvidence[], scores: JevClaimEvaluation
   return sources;
 }
 
-// Hard anti-speculation gate (ADR-003): Jev can stay confident without evidence,
-// so a verdict needs direct evidence in its own direction.
+// Hard anti-speculation gate (ADR-003): Jev can stay confident without evidence, so a
+// verdict needs direct evidence in its own direction. Self-published pages can add
+// background but never count as that direct evidence (ADR-007).
 function insufficientEvidence(config: PipelineConfig, sources: CitedSource[], truthScore: number, sufficiency: number) {
-  const stances = new Set(sources.map(source => source.stance));
+  const stances = new Set(sources.filter(source => source.tier !== "low").map(source => source.stance));
   return (
     (!stances.has("supports") && !stances.has("refutes")) ||
     (truthScore >= 60 && !stances.has("supports")) ||
@@ -77,17 +95,19 @@ async function groundedExplanation(
 ) {
   const allowed = new Set(sources.map(source => source.url));
   const grounded = new Map<string, string>();
+  const tier = scoreToTier(truthScore);
   let reasoning = "An explanation is unavailable. You can review the sources below.";
   try {
     const explanation = await ctx.explainer.generateExplanation(
       claim.text,
-      scoreToTier(truthScore),
+      tier,
       truthScore,
       sources,
       ctx.effectiveDate,
     );
     const text = explanation.reasoning.trim();
-    if (text) {
+    // An explanation that announces the opposite verdict is dropped, with its citations.
+    if (text && !contradictsTier(text, tier)) {
       reasoning = sanitizeInlineUrls(text, allowed);
       const passages = explanation.citation_passages;
       explanation.cited_urls.forEach((url, i, urls) => {
@@ -102,28 +122,35 @@ async function groundedExplanation(
   return { reasoning, citations: [...grounded.keys()], passages: [...grounded.values()] };
 }
 
-export async function evaluateClaim(
+// Stage 3, first half: score the evidence and apply the deterministic gates.
+export async function assessClaim(
   ctx: EvaluationContext,
   claim: AtomicClaim,
   search: PromiseSettledResult<RetrievalResult>,
-): Promise<ClaimVerdict> {
-  if (search.status === "rejected") return unverified(claim, "search_unavailable");
-  const { evidence, ...coverage } = search.value;
+): Promise<Assessment> {
+  const settled = (verdict: ClaimVerdict, retry = false): Assessment => ({ resolved: false, retry, verdict });
+  if (search.status === "rejected") return settled(unverified(claim, "search_unavailable"));
+  const { evidence, searches_attempted, searches_failed, historical_excluded, second_pass, signals } = search.value;
   const investigation: InvestigationDetails = {
-    ...coverage,
+    searches_attempted,
+    searches_failed,
+    historical_excluded,
+    second_pass,
     source_groups: 0,
+    signals: [...signals, ...manipulationSignals(claim.text, claim.original_quote, evidence, ctx.effectiveDate)],
     review: ctx.mode === "investigative" && !ctx.reviewer ? "not_configured" : "not_requested",
   };
   const abstain = (outcome: Abstention) => unverified(claim, outcome, investigation);
-  investigation.signals.push(...manipulationSignals(claim.text, claim.original_quote, evidence, ctx.effectiveDate));
-  if (coverage.searches_failed === coverage.searches_attempted) return abstain("search_unavailable");
-  if (evidence.length === 0) return abstain(ctx.historical ? "historical_gap" : "no_sources");
+  if (searches_failed === searches_attempted) return settled(abstain("search_unavailable"));
+  if (evidence.length === 0) {
+    return ctx.historical ? settled(abstain("historical_gap")) : settled(abstain("no_sources"), true);
+  }
 
   let scores: JevClaimEvaluation;
   try {
     scores = await ctx.scorer.evaluateClaim(claim.text, evidence, ctx.effectiveDate);
   } catch {
-    return abstain("scoring_unavailable");
+    return settled(abstain("scoring_unavailable"));
   }
 
   const sources = survivingSources(evidence, scores);
@@ -133,29 +160,71 @@ export async function evaluateClaim(
 
   if (insufficientEvidence(ctx.config, sources, truthScore, scores.evidence_sufficiency)) {
     const cappedScore = Math.min(truthScore, ctx.config.unverifiedMaxScore);
-    return {
-      ...abstain("insufficient_evidence"),
-      truth_score: cappedScore,
-      truth_probability: cappedScore / 100,
-      evidence_sufficiency: scores.evidence_sufficiency,
-      sources,
-    };
+    return settled(
+      {
+        ...abstain("insufficient_evidence"),
+        truth_score: cappedScore,
+        truth_probability: cappedScore / 100,
+        evidence_sufficiency: scores.evidence_sufficiency,
+        sources,
+      },
+      true,
+    );
   }
 
-  // VERIFIED requires direct support from a high-trust source or two distinct estimated origins.
-  if (truthScore >= 80 && !hasVerifiedCorroboration(sources)) {
+  // VERIFIED requires a supporting reference source or two established origin groups.
+  if (truthScore >= 80 && !hasCorroboration(sources, "supports")) {
     truthScore = 79;
     truthProb = Math.min(truthProb, 0.79);
   }
+
+  // FALSE on the same thin footing asks for the second pass. It keeps its label if nothing
+  // more is found: capping it would let a thinly refuted claim escape the overall cap (ADR-004).
+  const thin = truthScore < 20 && !hasCorroboration(sources, "refutes");
+  if (thin) {
+    investigation.signals.push(
+      "Sourcing: no reference source and fewer than two established publishers directly contradict this claim. Read the sources before relying on the rating.",
+    );
+  }
+  return {
+    resolved: true,
+    retry: thin,
+    claim,
+    investigation,
+    sources,
+    sufficiency: scores.evidence_sufficiency,
+    truthScore,
+    truthProb,
+  };
+}
+
+// The second pass selected the same sources: keep the first assessment and record the searches.
+export function noteSecondPass(assessment: Assessment, search: RetrievalResult): void {
+  const details = assessment.resolved ? assessment.investigation : assessment.verdict.investigation;
+  if (!details) return;
+  details.searches_attempted = search.searches_attempted;
+  details.searches_failed = search.searches_failed;
+  details.historical_excluded = search.historical_excluded;
+  details.second_pass = true;
+}
+
+// Stage 3, second half: optional independent review, then the grounded explanation.
+export async function finalizeClaim(ctx: EvaluationContext, assessment: Assessment): Promise<ClaimVerdict> {
+  if (!assessment.resolved) return assessment.verdict;
+  const { claim, investigation, sources, sufficiency, truthScore, truthProb } = assessment;
 
   // A second model can only veto a resolved assessment, never vote it up.
   if (ctx.reviewer) {
     investigation.review = await adjudicate(ctx.reviewer, claim.text, sources, ctx.effectiveDate, truthScore);
     if (investigation.review !== "agreed") {
       return {
-        ...abstain(investigation.review === "disagreed" ? "review_disagreement" : "review_unavailable"),
+        ...unverified(
+          claim,
+          investigation.review === "disagreed" ? "review_disagreement" : "review_unavailable",
+          investigation,
+        ),
         sources,
-        evidence_sufficiency: scores.evidence_sufficiency,
+        evidence_sufficiency: sufficiency,
       };
     }
   }
@@ -167,7 +236,7 @@ export async function evaluateClaim(
     investigation,
     truth_score: truthScore,
     truth_probability: truthProb,
-    evidence_sufficiency: scores.evidence_sufficiency,
+    evidence_sufficiency: sufficiency,
     tier: scoreToTier(truthScore),
     reasoning,
     citations,

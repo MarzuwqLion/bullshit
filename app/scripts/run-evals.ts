@@ -168,10 +168,16 @@ async function main() {
   saveJson(file, { budget, comparisons, reports });
   for (const r of reports) {
     const { pass, catastrophic, brier_score, brier_coverage, abstention } = r.metrics;
+    const { wrongly_withheld, strong_sources, weak_sources, explanation_mismatch } = r.metrics;
     console.log(
       `${r.metadata.provider} ${r.metadata.model}: pass ${pass.n}/${pass.total}, ` +
         `catastrophic ${catastrophic.n}, abstention ${abstention.n}/${abstention.total}, ` +
         `Brier ${brier_score ?? "n/a"} (n=${brier_coverage.n}), symmetry ${r.symmetry.n}/${r.symmetry.total}`,
+    );
+    console.log(
+      `  wrongly withheld ${wrongly_withheld.n}/${wrongly_withheld.total}, ` +
+        `strong sources ${strong_sources.n}/${strong_sources.total}, weak sources ${weak_sources.n}/${weak_sources.total}, ` +
+        `explanation mismatches ${explanation_mismatch.n}/${explanation_mismatch.total}`,
     );
     for (const row of r.results.filter(row => !row.passed)) console.log(row.id, row.failures.join(", "));
   }

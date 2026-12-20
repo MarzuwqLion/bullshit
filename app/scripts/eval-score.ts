@@ -1,5 +1,5 @@
-import { extractDomain, isHighTrustDomain } from "../functions/_lib/domainPolicy";
-import { scoreToTier } from "../functions/_lib/verdicts";
+import { extractDomain, isBlockedDomain, sourceTier } from "../functions/_lib/domainPolicy";
+import { contradictsTier, scoreToTier } from "../functions/_lib/verdicts";
 import {
   blindTask,
   type Case,
@@ -20,6 +20,8 @@ const normalize = (s: string) =>
 const transcript = (s?: string) => s?.trim().replace(/\s+/g, " ");
 const outages = new Set(["search_unavailable", "scoring_unavailable", "review_unavailable"]);
 const weight = { standard: 1, high: 3, critical: 5 };
+const strong = (url: string) => ["reference", "established"].includes(sourceTier(extractDomain(url)));
+const weak = (url: string) => isBlockedDomain(extractDomain(url)) || sourceTier(extractDomain(url)) === "low";
 function direction(tier: Claim["tier"]) {
   if (tier === "VERIFIED" || tier === "MOSTLY_TRUE") return "supports";
   if (tier === "FALSE" || tier === "MISLEADING") return "refutes";
@@ -75,7 +77,9 @@ export function grade(c: Case, result: Prediction, evidencePool?: ReadonlySet<st
     directCitations = 0,
     judgedCitations = 0,
     relevantCitations = 0,
-    highTrust = 0;
+    highTrust = 0,
+    explained = 0,
+    explanationMismatch = 0;
   let citedAssessments = 0,
     stanceLabels = 0,
     stanceMatched = 0,
@@ -98,7 +102,7 @@ export function grade(c: Case, result: Prediction, evidencePool?: ReadonlySet<st
         continue;
       }
       grounded++;
-      if (isHighTrustDomain(extractDomain(url))) highTrust++;
+      if (strong(url)) highTrust++;
       if (assessed(a) && direct(a, s.stance)) {
         directCitations++;
         cited = true;
@@ -106,7 +110,19 @@ export function grade(c: Case, result: Prediction, evidencePool?: ReadonlySet<st
     }
     if (cited) citedAssessments++;
     else if (assessed(a)) warnings.push(`claim ${idx}: no direct citation`);
+    if (assessed(a) && a.reasoning) {
+      explained++;
+      if (contradictsTier(a.reasoning, a.tier)) {
+        explanationMismatch++;
+        warnings.push(`claim ${idx}: explanation contradicts its label`);
+      }
+    }
   }
+  // A settled input where the whole report, or one of its claims, came back without a verdict.
+  // Reported separately from wrong answers: it is the failure a reader meets when a textbook
+  // fact comes back "Not enough evidence".
+  const directional = !c.expect_abstention && !c.expected_overall_tier.includes("UNVERIFIED");
+  const withheld = directional && !outage ? tier === "UNVERIFIED" || claims.some(abstained) : null;
 
   // Reject ambiguous or collapsed atoms; don't optimize alignment against truth labels.
   const candidates = c.expected_claims.map(l =>
@@ -173,6 +189,7 @@ export function grade(c: Case, result: Prediction, evidencePool?: ReadonlySet<st
     outage,
     ocr,
     abstention,
+    withheld,
     binary,
     brier,
     atoms,
@@ -182,6 +199,10 @@ export function grade(c: Case, result: Prediction, evidencePool?: ReadonlySet<st
     single_tier: single?.tier,
     single_score: single?.truth_score,
     sources: sources.length,
+    strongSources: sources.filter(s => strong(s.url)).length,
+    weakSources: sources.filter(s => weak(s.url)).length,
+    explained,
+    explanationMismatch,
     citations: citations.length,
     grounded,
     directCitations,
@@ -215,6 +236,19 @@ function summarize(rows: Row[]) {
       sum(r => r.weight),
     ),
     abstention: accuracy(rows.map(r => r.abstention)),
+    wrongly_withheld: accuracy(rows.map(r => r.withheld)),
+    strong_sources: ratio(
+      sum(r => r.strongSources),
+      sum(r => r.sources),
+    ),
+    weak_sources: ratio(
+      sum(r => r.weakSources),
+      sum(r => r.sources),
+    ),
+    explanation_mismatch: ratio(
+      sum(r => r.explanationMismatch),
+      sum(r => r.explained),
+    ),
     transcription: accuracy(rows.map(r => r.ocr)),
     assessment_coverage: rate(r => !r.outage && r.assessed > 0),
     claim_coverage: accuracy(atoms.map(a => a.matched)),

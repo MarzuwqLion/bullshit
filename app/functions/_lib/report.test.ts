@@ -52,7 +52,8 @@ async function check(scores: (number | null)[], overrides: PipelineDependencies 
     },
     retriever: {
       async search(text) {
-        return scores[claims.indexOf(text)] === null ? [] : [source("reuters.com")];
+        // Second-pass searches append an angle to the claim, so match on the prefix.
+        return scores[claims.findIndex(claim => text.startsWith(claim))] === null ? [] : [source("reuters.com")];
       },
     },
     scorer: {
@@ -102,14 +103,21 @@ describe("Report evidence and aggregation", () => {
     { hosts: ["local.example", "nasa.gov"], stances: ["supports", "context"], score: 79, tier: "MOSTLY_TRUE" },
     { hosts: ["local.example", "nasa.gov"], stances: ["supports", "refutes"], score: 79, tier: "MOSTLY_TRUE" },
     { hosts: ["www.paper.com", "news.paper.com"], stances: ["supports", "supports"], score: 79, tier: "MOSTLY_TRUE" },
+    // Two unknown publishers no longer corroborate each other (ADR-007).
+    { hosts: ["paper.co.uk", "other.co.uk"], stances: ["supports", "supports"], score: 79, tier: "MOSTLY_TRUE" },
+    // One established publisher under two hostnames is still one publisher.
     {
-      hosts: ["www.paper.co.uk", "news.paper.co.uk"],
+      hosts: ["www.telegraph.co.uk", "news.telegraph.co.uk"],
       stances: ["supports", "supports"],
       score: 79,
       tier: "MOSTLY_TRUE",
     },
-    { hosts: ["paper.co.uk", "other.co.uk"], stances: ["supports", "supports"], score: 95, tier: "VERIFIED" },
-    { hosts: ["paper.com.au", "other.com.au"], stances: ["supports", "supports"], score: 95, tier: "VERIFIED" },
+    { hosts: ["telegraph.co.uk", "independent.co.uk"], stances: ["supports", "supports"], score: 95, tier: "VERIFIED" },
+    { hosts: ["abc.net.au", "smh.com.au"], stances: ["supports", "supports"], score: 95, tier: "VERIFIED" },
+    // An institutional suffix alone is established, not reference.
+    { hosts: ["people.example.edu"], stances: ["supports"], score: 79, tier: "MOSTLY_TRUE" },
+    // A self-published page is background, never direct evidence.
+    { hosts: ["writer.medium.com"], stances: ["supports"], score: 25, tier: "UNVERIFIED" },
     { hosts: ["www.reuters.com"], stances: ["supports"], score: 95, tier: "VERIFIED" },
   ] as const)("checks $stances from $hosts", async ({ hosts, stances, score, tier }) => {
     const report = await check([95], {
@@ -123,8 +131,10 @@ describe("Report evidence and aggregation", () => {
         async scoreCheckability() {
           return { 0: 1 };
         },
-        async evaluateClaim() {
-          return assessment(95, ...stances);
+        async evaluateClaim(_, evidence) {
+          // Selection reorders sources by tier, so assign each stance by host, not position.
+          const urls = hosts.map(host => source(host).url);
+          return assessment(95, ...evidence.map(item => stances[urls.indexOf(item.url)]));
         },
       },
     });
@@ -133,7 +143,7 @@ describe("Report evidence and aggregation", () => {
       truth_score: score,
       outcome: tier === "UNVERIFIED" ? "insufficient_evidence" : "assessed",
     });
-    expect(report.claims[0].sources[0].domain).toBe(hosts[0].replace(/^www\./, ""));
+    expect(report.claims[0].sources.map(item => item.domain)).toContain(hosts[0].replace(/^www\./, ""));
     if (tier === "UNVERIFIED") expect(report.overall_score).toBe(0);
   });
 

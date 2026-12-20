@@ -27,16 +27,52 @@ Use fresh names for explicit outputs. Default timestamped reports, submissions i
 and review queues live under ignored `evals/reports/`. Do not upload that entire directory to CI.
 
 **Measured synthetic regression result**, task
-`03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11`, Pages `0.4.0-cf`:
+`03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11`, Pages `0.5.0`
+(the same counts as `0.4.0-cf`):
 
 - Fixed, always-abstain control: 2/5 cases, 1/5 target claims, 2/2 abstentions, 0/1 symmetry.
   No forecasts, hence no Brier score.
 - Pages with scripted ports: 5/5 cases, 5/5 targets, 2/2 abstentions, 1/1 symmetry,
   6/6 labeled stances and 4/4 judged citations. Brier 0.00125 on two injected forecasts
   (0.97 and 0.04), despite the first displayed score being capped at 79. No billed calls.
-- Five request wins, two ties, no losses; no common Brier sample. A repeat against the saved
-  Pages baseline tied all seven inputs. Neither side represents a measured commercial AI system.
+- Five request wins, two ties, no losses; no common Brier sample. On `0.4.0-cf`, a repeat against
+  the saved Pages baseline tied all seven inputs. Neither side represents a measured commercial AI
+  system. Wrongly withheld: 0/3 for Pages, 3/3 for the control.
   There are **no live provider results or independent reviews** in this repository.
+
+## The effectiveness set
+
+`effectiveness_cases.json` holds the 22 typed claims and the evidence-cutoff test from the
+operator's effectiveness test of pipeline `0.4.0` (2026-12-19). Its expected answers are the
+report author's and have **not been independently reviewed**; two inputs are reconstructed from
+the report's description, and the screenshot test is omitted. The file holds no results. That test
+measured, on Standard: no reversed verdicts, 4 of 16 settled factual claims withheld, and 22% of
+citations from encyclopedias, major outlets or official bodies.
+
+Run it live before and after any change to retrieval, prompts or gates. Live runs call OpenAI,
+Tavily and TypeSafe with the keys in the repository-root `.env` or the environment, and spend
+credits. The limits are mandatory: `--max-calls` counts HTTP requests, `--reserve-usd` is your
+own estimate of the cost of one request, and the run stops before `calls × reserve` passes
+`--max-usd`. Set them from your providers' current prices.
+
+```sh
+npm run eval -- --live --dataset ../evals/effectiveness_cases.json --mode standard --max-calls 300 --max-ms 900000 --max-usd 9 --reserve-usd 0.03
+```
+
+In PowerShell, quote the separator so npm passes the flags on: `npm run eval '--' --live ...`.
+Repeat with `--mode deep` and `--mode investigative`. Read these lines first:
+
+- `catastrophic` must stay 0.
+- `wrongly withheld`: settled inputs where the report, or any claim in it, came back without a
+  verdict for a reason other than an outage.
+- `strong sources` and `weak sources`: the share of returned sources in the `reference` or
+  `established` tiers, and the share that is blocked or `low` tier, by the policy in
+  `app/functions/_lib/domainPolicy.ts`. The 22% in the test report was counted by hand with a
+  different list, so compare runs of this harness with each other, not with that figure.
+- `explanation mismatches`: assessed claims whose explanation opens by contradicting its label.
+
+Search results drift, and several answers are recent news, so date every run and re-collect all
+modes together.
 
 ## Recurring comparisons
 
@@ -143,6 +179,9 @@ The strict schemas in `app/scripts/eval-contract.ts` are authoritative.
   Alignment is order-independent; merged, missing and ambiguous targets do not score.
   Claim accuracy includes missed targets; coverage measures matched targets. This conservative
   lexical rule can miss paraphrases. Review false negatives before changing markers and versioning.
+- Wrongly withheld is reported for inputs whose label is a direction: not expected abstentions,
+  and not inputs that permit UNVERIFIED. An outage is not a withheld verdict. Source shares use the
+  publisher tiers the pipeline itself assigns, so they measure retrieval against policy, not truth.
 - Abstention targets are explicit. Require UNVERIFIED, valid claim count, all outcomes actually
   abstaining, no errors and all checks passing. Only labeled no-claim cases allow empty extraction.
   Low FALSE scores and provider failures never earn abstention credit. Assessment coverage is the

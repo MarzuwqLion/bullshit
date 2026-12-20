@@ -1,9 +1,18 @@
-import type { ClaimOutcome, ClaimVerdict, InvestigationDetails, SourceStance, VerdictTier } from "./schemas";
+import type { ClaimKind, ClaimOutcome, ClaimVerdict, InvestigationDetails, SourceStance, VerdictTier } from "./schemas";
 
 export interface AtomicClaim {
   claim_id: string;
   text: string;
   original_quote: string;
+  kind: ClaimKind;
+}
+
+// The atomizer's label, checked against the event date: an event dated after the check is a
+// prediction, and a claim about a date that has already passed is not.
+export function claimKind(raw: string | undefined, timing: { dated: boolean; future: boolean }): ClaimKind {
+  if (raw === "untestable") return "untestable";
+  if (timing.dated) return timing.future ? "prediction" : "factual";
+  return raw === "prediction" ? "prediction" : "factual";
 }
 
 const URL_PATTERN = /(?:https?:\/\/|\b[a-z][a-z0-9+.-]*:\/\/|javascript:|data:|mailto:)[^\s)\]}>"']+/gi;
@@ -23,6 +32,22 @@ export function scoreToTier(score: number): VerdictTier {
   if (score >= 40) return "MIXED";
   if (score >= 20) return "MISLEADING";
   return "FALSE";
+}
+
+const subject = "(?:(?:this|the)\\s+(?:claim|statement)\\s+is\\s+(?:(?!not\\b)\\w+\\s+)?)";
+const denial = "(?:false|incorrect|inaccurate|untrue|not\\s+true|wrong|a\\s+myth|debunked)";
+const affirmation = "(?:true|correct|accurate|confirmed|verified)";
+// "False." or "The claim is false ..." as an opening. A bare word must end the sentence, so
+// "True figures, wrong conclusion" is not read as a verdict.
+const opensWith = (word: string) => new RegExp(`^\\W*(?:${subject}${word}\\b|${word}\\s*(?:[.!:;,]|$))`, "i");
+const denies = opensWith(denial);
+const affirms = opensWith(affirmation);
+
+// The label is displayed beside the explanation, so an explanation that opens by announcing
+// the opposite verdict must not be shown. Middle tiers can legitimately open either way.
+export function contradictsTier(text: string, tier: VerdictTier): boolean {
+  if (tier === "VERIFIED" || tier === "MOSTLY_TRUE") return denies.test(text);
+  return tier === "FALSE" && affirms.test(text);
 }
 
 export function parseStance(raw: string): SourceStance {

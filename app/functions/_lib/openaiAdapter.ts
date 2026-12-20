@@ -1,6 +1,11 @@
 import { MissingConfigurationError, type PipelineConfig } from "./config";
 import type { ClaimAtomizerPort, ExplanationGeneratorPort, IndependentReviewerPort, ReviewSource } from "./ports";
-import { buildAtomizeSystemPrompt, buildExplanationSystemPrompt, buildReviewSystemPrompt } from "./prompts";
+import {
+  buildAtomizeSystemPrompt,
+  buildExplanationSystemPrompt,
+  buildReviewSystemPrompt,
+  VERDICT_MEANINGS,
+} from "./prompts";
 import { OpenAIChatResponseSchema } from "./providerSchemas";
 import { HttpStatusError, runWithRetries } from "./retry";
 import {
@@ -132,7 +137,7 @@ export class OpenAIVerificationAdapter extends StructuredChat implements ClaimAt
         type: "object",
         additionalProperties: false,
         // Strict OpenAI schemas require all keys; the port also accepts legacy claims-only output.
-        required: ["claims", "original_quotes"],
+        required: ["claims", "original_quotes", "event_dates", "kinds"],
         properties: {
           claims: {
             type: "array",
@@ -141,6 +146,14 @@ export class OpenAIVerificationAdapter extends StructuredChat implements ClaimAt
           original_quotes: {
             type: "array",
             items: { type: "string" },
+          },
+          event_dates: {
+            type: "array",
+            items: { type: "string" },
+          },
+          kinds: {
+            type: "array",
+            items: { type: "string", enum: ["factual", "prediction", "untestable"] },
           },
         },
       },
@@ -164,7 +177,13 @@ export class OpenAIVerificationAdapter extends StructuredChat implements ClaimAt
       )
       .join("\n");
 
-    const userPrompt = [`Claim: ${claimText}`, `Verdict: ${tier}`, "", "Evidence:", evidenceBlock].join("\n");
+    const userPrompt = [
+      `Claim: ${claimText}`,
+      `Verdict: ${tier} (${VERDICT_MEANINGS[tier]})`,
+      "",
+      "Evidence:",
+      evidenceBlock,
+    ].join("\n");
 
     return this.callStructured(
       buildExplanationSystemPrompt(asOfDate),

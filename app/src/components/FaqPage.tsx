@@ -71,9 +71,10 @@ export function FaqPage({ privacy, limit, onBack }: { privacy: boolean; limit: n
       </p>
       <h2>Which check should I use?</h2>
       <p>
-        Standard runs one search per claim. Deep also looks for counterevidence and original records. Investigative adds
-        searches for historical reporting and corrections, plus a second assessment when configured. A search budget
-        limits how much work a long post can trigger.
+        Standard runs one search per claim. If that finds too little, it runs one more pass with two extra searches.
+        Deep also looks for counterevidence and original records. Investigative adds searches for historical reporting
+        and corrections, plus a second assessment when configured. A search budget limits how much work a long post can
+        trigger, so on a long post only some claims get the second pass.
       </p>
       <p>
         Set a cutoff to restrict evidence to dated sources published by that day. Publication dates don’t establish when
@@ -83,7 +84,10 @@ export function FaqPage({ privacy, limit, onBack }: { privacy: boolean; limit: n
       <h2>How do you decide?</h2>
       <ol>
         <li>Identify individual claims in the text or transcription.</li>
-        <li>Search the web for relevant evidence about each claim.</li>
+        <li>
+          Search the web for relevant evidence about each claim. We skip social posts, homework-answer sites and AI
+          answer pages, and put wire services, fact-checkers, official bodies and large newsrooms first.
+        </li>
         <li>
           Assess whether the evidence is sufficient and whether each source supports, contradicts or just gives
           background.
@@ -94,8 +98,9 @@ export function FaqPage({ privacy, limit, onBack }: { privacy: boolean; limit: n
       <dl>
         <dt>Verified</dt>
         <dd>
-          Strong support with corroboration from distinct apparent origins or a recognized authority. Similar excerpts,
-          credit lines and shared publishers can indicate repeated reporting. They can’t prove independence.
+          Strong support from a reference source, such as a wire service, fact-checker or official body, or from two
+          established publishers with distinct apparent origins. Similar excerpts, credit lines and shared publishers
+          can indicate repeated reporting. They can’t prove independence.
         </dd>
         <dt>Mostly true</dt>
         <dd>Generally supported, but there may be caveats or limited independent confirmation.</dd>

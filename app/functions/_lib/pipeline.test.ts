@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { resolveConfig } from "./config";
-import { hasVerifiedCorroboration, isBlockedDomain, isHighTrustDomain } from "./domainPolicy";
+import { hasVerifiedCorroboration, isBlockedDomain, sourceTier } from "./domainPolicy";
 import { extractFromImage, extractFromText } from "./ingestion";
 import { applyTemperatureScaling, JevClient } from "./jevClient";
 import { PROMPT_VERSION } from "./prompts";
@@ -66,16 +66,16 @@ describe("Architecture & security invariants", () => {
     expect(cleaned).toContain("[unverified-link-removed]");
   });
 
-  it("blocks satire and social-echo domains and recognizes high-trust domains", () => {
+  it("blocks satire and social-echo domains and assigns publisher tiers", () => {
     expect(isBlockedDomain("theonion.com")).toBe(true);
     expect(isBlockedDomain("www.babylonbee.com")).toBe(true);
     expect(isBlockedDomain("old.reddit.com")).toBe(true);
     expect(isBlockedDomain("reuters.com")).toBe(false);
 
-    expect(isHighTrustDomain("nasa.gov")).toBe(true);
-    expect(isHighTrustDomain("mit.edu")).toBe(true);
-    expect(isHighTrustDomain("reuters.com")).toBe(true);
-    expect(isHighTrustDomain("random-blog.example")).toBe(false);
+    expect(sourceTier("nasa.gov")).toBe("reference");
+    expect(sourceTier("reuters.com")).toBe("reference");
+    expect(sourceTier("mit.edu")).toBe("established");
+    expect(sourceTier("random-blog.example")).toBe("unknown");
   });
 
   it("validates golden_cases.json v2 schema including symmetry pairs", () => {
@@ -245,7 +245,7 @@ describe("Deterministic pipeline & anti-catastrophe guardrails", () => {
     expect(report.overall_tier).toBe("MISLEADING");
   });
 
-  it("caps single uncorroborated non-high-trust source at 79 (MOSTLY_TRUE) and drops satire", async () => {
+  it("caps a single uncorroborated unknown source at 79 (MOSTLY_TRUE) and drops satire", async () => {
     const satireClaim = "NASA will turn off the Sun on Tuesday.";
     const blogClaim = "A niche town painted its water tower green.";
 
@@ -273,7 +273,8 @@ describe("Deterministic pipeline & anti-catastrophe guardrails", () => {
       },
       retriever: {
         async search(query): Promise<EvidenceItem[]> {
-          if (query === satireClaim) {
+          // Every search for the satire claim, including second-pass angles, finds only satire.
+          if (query.startsWith(satireClaim)) {
             return [
               {
                 url: "https://www.theonion.com/nasa-sun-maintenance",
@@ -309,7 +310,7 @@ describe("Deterministic pipeline & anti-catastrophe guardrails", () => {
     expect(report.claims[0].tier).toBe("UNVERIFIED");
     expect(report.claims[0].truth_score).toBe(0);
 
-    // Single non-high-trust blog capped at 79 (MOSTLY_TRUE), not VERIFIED
+    // A single unknown-tier blog is capped at 79 (MOSTLY_TRUE), not VERIFIED
     expect(hasVerifiedCorroboration(report.claims[1].sources)).toBe(false);
     expect(report.claims[1].truth_score).toBe(79);
     expect(report.claims[1].tier).toBe("MOSTLY_TRUE");

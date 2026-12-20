@@ -5,9 +5,14 @@ TAVILY_API_KEY=tvly-...
 TYPESAFE_API_KEY=ts-...
 
 # Optional independent reviewer for investigative mode (must be a different model).
+# Without both REVIEW_MODEL and REVIEW_API_KEY, investigative checks skip the second assessment.
 # REVIEW_MODEL=
 # REVIEW_API_KEY=
 # REVIEW_BASE_URL=https://api.openai.com/v1
+
+# Optional search settings (defaults shown; see wrangler.toml).
+# TAVILY_MAX_RESULTS=15
+# TAVILY_PREFER_DOMAINS=on
 
 # Optional: log label-only calibration events to Workers Logs.
 # TELEMETRY=console

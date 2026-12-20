@@ -1,5 +1,5 @@
 import type { PipelineConfig } from "./config";
-import { evaluateClaim } from "./evaluation";
+import { type Assessment, assessClaim, finalizeClaim, noteSecondPass } from "./evaluation";
 import { JevClient } from "./jevClient";
 import { OpenAIReviewer, OpenAIVerificationAdapter } from "./openaiAdapter";
 import type {
@@ -10,7 +10,14 @@ import type {
   ProbabilisticScorerPort,
   TelemetrySinkPort,
 } from "./ports";
-import { retrieveEvidence, searchBudget } from "./retrieval";
+import {
+  eventTiming,
+  plannedSearchCount,
+  type RetrievalRequest,
+  retrieveEvidence,
+  SECOND_PASS_SEARCHES,
+  searchBudget,
+} from "./retrieval";
 import { connectionQueue } from "./retry";
 import {
   type ExtractedInput,
@@ -22,7 +29,7 @@ import {
 import { synthesizeReport } from "./synthesis";
 import { TavilySearchClient } from "./tavilyClient";
 import { claimEvents } from "./telemetry";
-import { type AtomicClaim, uniqueQuote } from "./verdicts";
+import { type AtomicClaim, claimKind, uniqueQuote } from "./verdicts";
 
 export interface PipelineDependencies {
   atomizer?: ClaimAtomizerPort;
@@ -49,13 +56,27 @@ function requestPlan(config: PipelineConfig, mode: InvestigationMode, screenshot
     1,
     Math.min(1 + config.providerMaxRetries, Math.floor((available - maximum * fixedPerClaim) / (2 + 2 * maximum))),
   );
+  // Subrequests left for searches once every other first-pass call is reserved.
+  const searchSlots = (count: number) => available - attempts * (2 + 2 * count) - Number(review) * count;
   return {
     config: { ...config, maxClaims: maximum, providerMaxRetries: attempts - 1 },
     searches(count: number, index: number) {
-      const slots = available - attempts * (2 + 2 * count) - Number(review) * count;
+      const slots = searchSlots(count);
       return Math.min(searchBudget[mode], Math.floor(slots / count) + Number(index < slots % count));
     },
+    // How many claims can take the second pass: its searches plus one more scoring call each.
+    secondPasses(count: number) {
+      const slots = searchSlots(count);
+      const spare = slots - Math.min(searchBudget[mode] * count, slots);
+      return Math.max(0, Math.min(count, Math.floor(spare / (SECOND_PASS_SEARCHES + attempts))));
+    },
   };
+}
+
+interface PlannedClaim {
+  claim: AtomicClaim;
+  // The claim is about an event from the past year, so its search leads with the news index.
+  recent: boolean;
 }
 
 // Stage 1: split the input into claims and drop opinions before spending searches.
@@ -65,12 +86,14 @@ async function atomizeClaims(
   atomizer: ClaimAtomizerPort,
   scorer: ProbabilisticScorerPort,
   effectiveDate: string,
-): Promise<AtomicClaim[]> {
+): Promise<PlannedClaim[]> {
   const atomized = await atomizer.atomizeClaims(input.extracted_text, config.maxClaims, effectiveDate);
   const candidates = atomized.claims
     .map((text, idx) => ({
       text: text.trim(),
       original_quote: uniqueQuote(input.extracted_text, atomized.original_quotes?.[idx]),
+      timing: eventTiming(atomized.event_dates?.[idx], effectiveDate),
+      kind: atomized.kinds?.[idx],
     }))
     .filter(candidate => candidate.text)
     .slice(0, config.maxClaims);
@@ -79,7 +102,10 @@ async function atomizeClaims(
   const checkability = await scorer.scoreCheckability(candidates.map(candidate => candidate.text));
   return candidates
     .filter((_, idx) => (checkability[idx] ?? 0) >= config.checkabilityThreshold)
-    .map((candidate, idx) => ({ claim_id: `claim_${idx + 1}`, ...candidate }));
+    .map(({ text, original_quote, timing, kind }, idx) => ({
+      claim: { claim_id: `claim_${idx + 1}`, text, original_quote, kind: claimKind(kind, timing) },
+      recent: timing.recent,
+    }));
 }
 
 export async function runVerificationPipeline(
@@ -107,30 +133,70 @@ export async function runVerificationPipeline(
   const executedNodes: string[] = [];
 
   executedNodes.push("atomize_claims");
-  const claims = await atomizeClaims(input, config, atomizer, scorer, effectiveDate);
+  const planned = await atomizeClaims(input, config, atomizer, scorer, effectiveDate);
+  const claims = planned.map(item => item.claim);
 
   // Stage 2: concurrent retrieval; a failed search only affects its own claim.
   executedNodes.push("retrieve_evidence");
-  const searches = await Promise.allSettled(
-    claims.map((claim, index) =>
-      retrieveEvidence(
-        retriever,
-        claim.text,
-        mode,
-        reference_date,
-        asOfDate,
-        schedule,
-        plan.searches(claims.length, index),
-      ),
-    ),
+  const requests = planned.map(
+    ({ claim, recent }, index): RetrievalRequest => ({
+      claim: claim.text,
+      mode,
+      recent: recent && !reference_date,
+      referenceDate: reference_date,
+      runDate: asOfDate,
+      count: plan.searches(claims.length, index),
+    }),
   );
+  const searches = await Promise.allSettled(requests.map(request => retrieveEvidence(retriever, request, schedule)));
 
   // Stage 3: per-claim scoring with evidence, corroboration and URL guardrails.
   executedNodes.push("evaluate_claims");
   const context = { config, mode, historical: !!reference_date, effectiveDate, scorer, explainer, reviewer };
-  const verdicts = await Promise.all(
-    claims.map((claim, index) => schedule(() => evaluateClaim(context, claim, searches[index]))),
+  const assessments: Assessment[] = await Promise.all(
+    claims.map((claim, index) => schedule(() => assessClaim(context, claim, searches[index]))),
   );
+
+  // One bounded second pass (ADR-007): claims the gates could not settle repeat stages 2 and 3
+  // once with the next planned searches, in claim order, while the subrequest budget lasts.
+  const again = assessments
+    .flatMap((assessment, index) => {
+      const first = searches[index];
+      const unused =
+        first.status === "fulfilled" && first.value.searches_attempted < plannedSearchCount(requests[index].recent);
+      return assessment.retry && unused ? [{ index, first: first.value }] : [];
+    })
+    .slice(0, plan.secondPasses(claims.length));
+  if (again.length) {
+    executedNodes.push("retrieve_evidence");
+    const more = await Promise.allSettled(
+      again.map(({ index, first }) =>
+        retrieveEvidence(retriever, { ...requests[index], count: undefined, previous: first }, schedule),
+      ),
+    );
+    executedNodes.push("evaluate_claims");
+    await Promise.all(
+      again.map(({ index, first }, n) =>
+        schedule(async () => {
+          const next = more[n];
+          if (next.status !== "fulfilled") return;
+          const before = first.evidence.map(item => item.url);
+          const same =
+            next.value.evidence.length === before.length &&
+            next.value.evidence.every(item => before.includes(item.url));
+          // Rescoring identical evidence would only resample the scorer's noise, and a
+          // scoring outage on the second pass must not erase the first assessment.
+          const second = same ? undefined : await assessClaim(context, claims[index], next);
+          if (!second || (!second.resolved && second.verdict.outcome === "scoring_unavailable")) {
+            noteSecondPass(assessments[index], next.value);
+          } else {
+            assessments[index] = second;
+          }
+        }),
+      ),
+    );
+  }
+  const verdicts = await Promise.all(assessments.map(assessment => schedule(() => finalizeClaim(context, assessment))));
 
   executedNodes.push("synthesize_report");
   const report = synthesizeReport(config, input, verdicts, { asOfDate, mode, reference_date });

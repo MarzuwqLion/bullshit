@@ -11,6 +11,8 @@ export const onRequestGet: PagesFunction<AppEnv> = async ({ env }) => {
       openai: Boolean(config.openaiApiKey),
       tavily: Boolean(config.tavilyApiKey),
       typesafe: Boolean(config.typesafeApiKey),
+      // Investigative mode only adds a second assessment when this is true.
+      reviewer: Boolean(config.reviewModel && config.reviewApiKey),
     },
   });
   return jsonResponse(body, 200);

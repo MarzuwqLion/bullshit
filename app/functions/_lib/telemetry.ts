@@ -19,6 +19,10 @@ export interface ClaimTelemetryEvent {
   review: string;
   pipeline_version: string;
   prompt_version: string;
+  // Counts and labels added for ADR-007. Still no text, URLs or domains.
+  kind: ClaimVerdict["kind"];
+  strong_sources: number;
+  second_pass: boolean;
 }
 
 export function claimEvents(report: VerificationReport): ClaimTelemetryEvent[] {
@@ -38,6 +42,9 @@ export function claimEvents(report: VerificationReport): ClaimTelemetryEvent[] {
     review: claim.investigation?.review ?? "not_requested",
     pipeline_version: report.pipeline_metadata.pipeline_version,
     prompt_version: report.pipeline_metadata.prompt_version,
+    kind: claim.kind,
+    strong_sources: claim.sources.filter(source => source.tier === "reference" || source.tier === "established").length,
+    second_pass: claim.investigation?.second_pass ?? false,
   }));
 }
 
@@ -55,6 +62,7 @@ export interface TelemetryDataset {
 
 // Analytics Engine writes are fire-and-forget and do not count as subrequests.
 // The column order is the query schema: change it only together with saved queries.
+// New columns are appended, so existing queries keep their positions.
 export function analyticsEngineTelemetry(dataset: TelemetryDataset): TelemetrySinkPort {
   return {
     recordClaim(event) {
@@ -70,6 +78,7 @@ export function analyticsEngineTelemetry(dataset: TelemetryDataset): TelemetrySi
           event.pipeline_version,
           event.prompt_version,
           event.claim_id,
+          event.kind,
         ],
         doubles: [
           event.truth_score,
@@ -77,6 +86,8 @@ export function analyticsEngineTelemetry(dataset: TelemetryDataset): TelemetrySi
           event.source_count,
           event.source_groups,
           event.historical ? 1 : 0,
+          event.strong_sources,
+          event.second_pass ? 1 : 0,
         ],
       });
     },

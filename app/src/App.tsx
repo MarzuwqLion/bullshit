@@ -29,12 +29,14 @@ export default function App() {
   const checker = useCheck(focus, page === "home");
   const { screen, draft, result } = checker;
   const [limit, setLimit] = useState(8);
+  const [reviewer, setReviewer] = useState<boolean>();
 
   useEffect(() => {
     const controller = new AbortController();
     checkHealth(controller.signal)
       .then(data => {
         if (data.claim_limit > 0) setLimit(data.claim_limit);
+        setReviewer(data.configured_providers?.reviewer);
       })
       .catch(() => {
         // The checker still works if health is unavailable.
@@ -152,6 +154,7 @@ export default function App() {
             draft={draft}
             error={checker.error}
             limit={limit}
+            reviewer={reviewer}
             options={checker.options}
             onOptions={checker.setOptions}
             onFile={checker.setImage}
