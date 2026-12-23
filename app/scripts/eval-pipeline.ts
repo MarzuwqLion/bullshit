@@ -11,6 +11,8 @@ const replayAtom = z
   .object({
     text,
     checkability: probability.default(1),
+    // A statement in the input that the replayed atomizer returns no claim for.
+    skipped: z.boolean().default(false),
     evidence: z
       .array(
         EvidenceItemSchema.extend({
@@ -48,7 +50,7 @@ export function replayPorts(fixture: Replay[string]): PipelineDependencies & { v
     },
     atomizer: {
       async atomizeClaims() {
-        return { claims: fixture.atoms.map(a => a.text) };
+        return { claims: fixture.atoms.filter(a => !a.skipped).map(a => a.text) };
       },
     },
     retriever: {
@@ -130,6 +132,7 @@ export async function runCase(
     id: c.id,
     overall_score: report.overall_score,
     overall_tier: report.overall_tier,
+    unchecked: report.unchecked_statements.length,
     transcript: c.input_type === "screenshot" ? report.extracted_text : undefined,
     claims: report.claims.map(a => ({
       text: a.text,

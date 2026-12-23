@@ -27,17 +27,16 @@ Use fresh names for explicit outputs. Default timestamped reports, submissions i
 and review queues live under ignored `evals/reports/`. Do not upload that entire directory to CI.
 
 **Measured synthetic regression result**, task
-`03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11`, Pages `0.5.1`
-(the same counts as `0.5.0` and `0.4.0-cf`):
+`e0d3dbda81a59b969f7a7cf3366f2a32a07c63809b479cddbde22c5ca7bd90f3`, Pages `0.6.0`. The task
+gained the `skipped` case in `0.6.0`; through `0.5.1` it had five cases and Pages passed all five.
 
-- Fixed, always-abstain control: 2/5 cases, 1/5 target claims, 2/2 abstentions, 0/1 symmetry.
+- Fixed, always-abstain control: 2/6 cases, 1/6 target claims, 2/2 abstentions, 0/1 symmetry.
   No forecasts, hence no Brier score.
-- Pages with scripted ports: 5/5 cases, 5/5 targets, 2/2 abstentions, 1/1 symmetry,
-  6/6 labeled stances and 4/4 judged citations. Brier 0.00125 on two injected forecasts
+- Pages with scripted ports: 6/6 cases, 6/6 targets, 2/2 abstentions, 1/1 symmetry,
+  7/7 labeled stances and 5/5 judged citations. Brier 0.00125 on two injected forecasts
   (0.97 and 0.04), despite the first displayed score being capped at 79. No billed calls.
-- Five request wins, two ties, no losses; no common Brier sample. On `0.4.0-cf`, a repeat against
-  the saved Pages baseline tied all seven inputs. Neither side represents a measured commercial AI
-  system. Wrongly withheld: 0/3 for Pages, 3/3 for the control.
+- Six request wins, two ties, no losses; no common Brier sample. Neither side represents a
+  measured commercial AI system. Wrongly withheld: 0/4 for Pages, 4/4 for the control.
   There are **no live provider results or independent reviews** in this repository.
 
 ## The effectiveness set
@@ -73,6 +72,21 @@ Repeat with `--mode deep` and `--mode investigative`. Read these lines first:
 
 Search results drift, and several answers are recent news, so date every run and re-collect all
 modes together.
+
+## The harder set
+
+`hard_cases.json` holds 32 inputs and 3 paired checks that the effectiveness set is too easy to
+cover: repeated statistics, news from 24 November to 22 December 2026, thinly covered facts, facts
+that used to be true, wording traps, inputs that should get no verdict, and long mixed posts. The
+pairs score a claim against its negation and plain wording against shouted wording.
+
+Its expected answers were drafted by Claude from web research on 2026-12-22 and accepted without
+changes by the operator the same day. They have **not been independently reviewed**, and one of the
+systems it is used to compare is the model that drafted it. The recent-news answers are as of
+2026-12-22 and some will age. The file holds no results.
+
+Run it the same way as the effectiveness set, with `--dataset ../evals/hard_cases.json`. It sends
+38 requests per mode.
 
 ## Recurring comparisons
 

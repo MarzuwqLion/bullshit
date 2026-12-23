@@ -1,6 +1,6 @@
 import { Pencil, Plus, RotateCcw } from "lucide-react";
 import { Fragment } from "react";
-import { breakdown, displayDate, headline, interrupted, labels, passages } from "../findings";
+import { breakdown, displayDate, headline, interrupted, labels, passages, unchecked } from "../findings";
 import type { VerificationReport } from "../types";
 import { ClaimCard } from "./ClaimCard";
 import { HistoricalComparison, modes } from "./Investigation";
@@ -64,6 +64,8 @@ export function ReportView({ report, earlier, example, onEdit, onNew, onHelp, on
   const failures = claims.filter(interrupted).length;
   const image = report.input_type === "screenshot";
   const limit = report.claim_limit;
+  // Reports saved before this field existed have none.
+  const skipped = report.unchecked_statements ?? [];
   const order = claims.map((claim, index) => ({ claim, index }));
   const important =
     order.find(({ claim }) => claim.tier === "FALSE") ?? order.find(({ claim }) => claim.tier === "MISLEADING");
@@ -106,12 +108,22 @@ export function ReportView({ report, earlier, example, onEdit, onNew, onHelp, on
         <p className="notice">Investigative search ran without a second model. No additional reviewer is configured.</p>
       )}
       {earlier && <HistoricalComparison earlier={earlier} latest={report} />}
-      {claims.length !== 1 && <h1 tabIndex={-1}>{headline(claims)}</h1>}
+      {claims.length !== 1 && <h1 tabIndex={-1}>{headline(claims, skipped.length)}</h1>}
       {multiple && <p>{breakdown(claims)}</p>}
       {multiple && important && (
         <button type="button" className="link" onClick={() => jump(important.index)}>
           See the evidence for claim {important.index + 1} ↓
         </button>
+      )}
+      {skipped.length > 0 && (
+        <div className="notice">
+          <p>{unchecked(skipped)}</p>
+          <ul>
+            {skipped.map(statement => (
+              <li key={statement}>“{statement}”</li>
+            ))}
+          </ul>
+        </div>
       )}
       {!claims.length && (
         <p>

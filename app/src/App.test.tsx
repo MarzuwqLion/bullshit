@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { examples } from "./examples";
-import { headline, passages } from "./findings";
+import { headline, passages, unchecked } from "./findings";
 import type { ClaimVerdict, VerificationReport } from "./types";
 
 const sample = examples[0];
@@ -230,6 +230,16 @@ describe("the checker", () => {
     expect(screen.queryByRole("article")).toBeNull();
   });
 
+  it("names the statements that were not checked beside the findings", async () => {
+    const skipped = "It is still powered by its solar panels.";
+    const supported = { ...base, tier: "VERIFIED" } as const;
+    const claims = [supported, { ...supported, claim_id: "claim_2" }];
+    await submit({ ...sample, claims, unchecked_statements: [skipped] });
+    expect(screen.getByText(unchecked([skipped]))).toBeTruthy();
+    expect(screen.getByText(`“${skipped}”`)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("the 2 claims we checked");
+  });
+
   it("offers retry after a provider outage while retaining the completed claims", async () => {
     await submit({ ...sample, claims: [base, { ...unknown, claim_id: "second", outcome: "search_unavailable" }] });
     expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -284,6 +294,10 @@ it("distinguishes unresolved, false, and mixed without using the aggregate score
   expect(headline([supported, unknown, unknown, unknown])).toContain("3 of 4 claims remain unresolved");
   expect(headline([supported, base, unknown])).toContain("1 of 3 claims is false");
   expect(headline([supported, { ...base, tier: "MIXED" }])).toMatch(/mixed/);
+  expect(headline([supported, supported])).toContain("all 2 claims");
+  // With a statement left unchecked, the headline cannot speak for the whole text.
+  expect(headline([supported, supported], 1)).toBe("The evidence supports the 2 claims we checked.");
+  expect(unchecked(["a", "b"])).toMatch(/2 statements .* can’t be “Verified”/);
 });
 
 it("never guesses a highlight for ambiguous, missing, or overlapping quotes", () => {

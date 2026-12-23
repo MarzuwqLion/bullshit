@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onRequestGet } from "../api/health";
 import { resolveConfig } from "./config";
+import { looseStatements, MAX_LOOSE_STATEMENTS } from "./coverage";
 import { BLOCKED_DOMAINS, hasCorroboration, isBlockedDomain, PREFERRED_DOMAINS, sourceTier } from "./domainPolicy";
 import { extractFromText } from "./ingestion";
 import { JevClient } from "./jevClient";
@@ -119,6 +120,19 @@ describe("Source policy", () => {
     expect(sourceTier("somebody.substack.com")).toBe("low");
     // A lookalike name is not the publisher.
     for (const host of ["notreuters.com", "reuters.com.example", "government.example", ""]) {
+      expect(sourceTier(host)).toBe("unknown");
+    }
+  });
+
+  it("recognizes official bodies outside the United States and the United Kingdom", () => {
+    for (const host of ["www150.statcan.gc.ca", "hagstova.fo", "www.destatis.de", "www.stat.go.jp"]) {
+      expect(sourceTier(host)).toBe("reference");
+    }
+    for (const host of ["tc.canada.ca", "bag.admin.ch", "bmi.gv.at", "service.bund.de", "mofa.go.jp", "gov.scot"]) {
+      expect(sourceTier(host)).toBe("established");
+    }
+    // "go" under a country code is an ordinary name that anyone can register in most countries.
+    for (const host of ["go.it", "shop.go.to", "gc.example", "admin.example"]) {
       expect(sourceTier(host)).toBe("unknown");
     }
   });
@@ -278,6 +292,54 @@ describe("Bounded second pass", () => {
     expect(report.overall_tier).toBe("FALSE");
   });
 
+  it("looks again when trusted sources disagree, and keeps the rating with a note if they still do", async () => {
+    const contested = "Sourcing: trusted sources point both ways";
+    // Britannica contradicts the claim; every other publisher supports it.
+    const split = (truth: number) => (evidence: RankedEvidence[]) => ({
+      ...scored(truth, 0.9, evidence),
+      source_stances: Object.fromEntries(
+        evidence.map((item, i) => [
+          i,
+          { choice: item.domain === "britannica.com" ? "refutes" : "supports", confidence: 1, probabilities: {} },
+        ]),
+      ),
+    });
+    const { report, executedNodes, scorings } = await check({
+      search: query =>
+        query === claim
+          ? [page("reuters.com"), page("britannica.com")]
+          : query.includes("counterevidence")
+            ? [page("apnews.com")]
+            : [],
+      score: split(0.23),
+    });
+    expect(executedNodes).toEqual(twoPasses);
+    expect(scorings).toHaveLength(2);
+    expect(report.claims[0]).toMatchObject({
+      tier: "MISLEADING",
+      truth_score: 23,
+      outcome: "assessed",
+      investigation: { second_pass: true, searches_attempted: 3 },
+    });
+    expect(report.claims[0].investigation?.signals.filter(text => text.startsWith(contested))).toHaveLength(1);
+
+    // One established outlet against a reference source is a stray stance, not a disagreement.
+    const lone = await check({
+      search: () => [page("reuters.com"), page("britannica.com"), page("npr.org")],
+      score: evidence => ({
+        ...split(0.05)(evidence),
+        source_stances: Object.fromEntries(
+          evidence.map((item, i) => [
+            i,
+            { choice: item.domain === "npr.org" ? "supports" : "refutes", confidence: 1, probabilities: {} },
+          ]),
+        ),
+      }),
+    });
+    expect(lone.executedNodes).toEqual(stages);
+    expect(lone.report.claims[0].investigation?.signals.join(" ")).not.toContain(contested);
+  });
+
   it("looks again when the first result is mixed, and keeps it if nothing more is found", async () => {
     const settled = await check({
       search: query => [page(query === claim ? "reuters.com" : "apnews.com")],
@@ -384,6 +446,85 @@ describe("Bounded second pass", () => {
       "claim_2",
     ]);
     expect(queries).toHaveLength(8 + 2);
+  });
+});
+
+describe("Unchecked statements", () => {
+  const skipped = "It is still powered by its solar panels.";
+  const post = `Voyager 1 facts 🚀 It launched in 1977. ${skipped} Honestly, it is the best probe ever built. Is it still out there?`;
+
+  async function run(text: string, atomized: AtomizedClaimsOutput, checkability: (statement: string) => number) {
+    const asked: string[][] = [];
+    const result = await runVerificationPipeline(extractFromText(text), settings, {
+      atomizer: { atomizeClaims: async () => atomized },
+      retriever: { search: async () => [page("reuters.com")] },
+      scorer: {
+        async scoreCheckability(statements) {
+          asked.push(statements);
+          return Object.fromEntries(statements.map((statement, i) => [i, checkability(statement)]));
+        },
+        evaluateClaim: async (_, evidence) => scored(0.95, 0.9, evidence),
+      },
+      explainer: { generateExplanation: async () => ({ reasoning: "The records agree.", cited_urls: [] }) },
+      asOfDate,
+    });
+    return { ...result, asked };
+  }
+
+  it("lists a factual statement the atomizer skipped and keeps the text below Verified", async () => {
+    const { report, asked, executedNodes } = await run(
+      post,
+      { claims: ["Voyager 1 launched in 1977."], original_quotes: ["It launched in 1977."] },
+      statement => (statement.includes("best probe") ? 0.1 : 0.9),
+    );
+    // One scoring call covers the claim and the statements no claim accounts for. The question
+    // is never sent, and the opinion is sent but scored as not checkable.
+    expect(asked).toEqual([["Voyager 1 launched in 1977.", skipped, "Honestly, it is the best probe ever built."]]);
+    expect(executedNodes).toEqual(stages);
+    expect(report.unchecked_statements).toEqual([skipped]);
+    expect(report.claims).toHaveLength(1);
+    expect(report.claims[0]).toMatchObject({ tier: "VERIFIED", truth_score: 95 });
+    expect(report).toMatchObject({ overall_tier: "MOSTLY_TRUE", overall_score: 79 });
+    expect(report.summary).toContain("1 other statement was not checked.");
+  });
+
+  it("stays silent when every statement has a claim, however the claim is worded", async () => {
+    const text = "The bridge opened in May. Dr. Lee cut the ribbon on 3.5 acres of parkland, e.g. the east lawn.";
+    const { report, asked } = await run(
+      text,
+      {
+        claims: ["The bridge opened in May.", "Dr. Lee cut the ribbon on 3.5 acres of parkland such as the east lawn."],
+      },
+      () => 0.9,
+    );
+    expect(asked[0]).toHaveLength(2);
+    expect(report.unchecked_statements).toEqual([]);
+    expect(report).toMatchObject({ overall_tier: "VERIFIED", overall_score: 95 });
+    expect(report.summary).not.toContain("not checked");
+  });
+
+  it("does not let a skipped statement lift the cap a false claim sets", async () => {
+    const { report } = await run(post, { claims: ["Voyager 1 launched in 1977."] }, () => 0.9);
+    expect(report.unchecked_statements).toEqual([skipped, "Honestly, it is the best probe ever built."]);
+    expect(report.summary).toContain("2 other statements were not checked.");
+    const none = await run(post, { claims: ["Voyager 1 is the best probe."] }, statement =>
+      statement.startsWith("Voyager 1 is") ? 0.1 : 0.9,
+    );
+    // With no claim left to rate there is no verdict to qualify.
+    expect(none.report).toMatchObject({ claims: [], unchecked_statements: [], overall_tier: "UNVERIFIED" });
+  });
+
+  it("finds statements by line and sentence, and bounds what it returns", () => {
+    const claims = [{ text: "Paris is the capital of France.", quote: "" }];
+    expect(looseStatements("Paris is the capital of France.\nThe Seine flows through the city", claims)).toEqual([
+      "The Seine flows through the city",
+    ]);
+    // A quote accounts for the whole statement it sits in, and short fragments are ignored.
+    const quoted = [{ text: "The probe left in 1977.", quote: "It left in 1977" }];
+    expect(looseStatements("Wow! It left in 1977, they say. No. 1 probe.", quoted)).toEqual([]);
+    const many = Array.from({ length: 30 }, (_, i) => `Fact number ${i} about the river is recorded here.`);
+    expect(looseStatements(many.join(" "), [])).toHaveLength(MAX_LOOSE_STATEMENTS);
+    expect(looseStatements("x".repeat(40).concat(" word ").repeat(40), [])[0]).toHaveLength(300);
   });
 });
 

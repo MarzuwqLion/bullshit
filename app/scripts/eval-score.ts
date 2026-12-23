@@ -69,7 +69,10 @@ export function grade(c: Case, result: Prediction, evidencePool?: ReadonlySet<st
   const ocr =
     c.input_type === "screenshot" ? transcript(c.expected_transcript) === transcript(report?.transcript) : null;
   if (ocr === false) failures.push("transcription mismatch");
-  if (claims.length === 1 && tier !== claims[0].tier) failures.push("inconsistent single claim tier");
+  // A reported unchecked statement keeps the overall verdict below VERIFIED (ADR-008).
+  const only = claims.length === 1 ? claims[0].tier : undefined;
+  const capped = report?.unchecked && only === "VERIFIED" ? "MOSTLY_TRUE" : only;
+  if (only && tier !== capped) failures.push("inconsistent single claim tier");
 
   const sources = claims.flatMap(a => a.sources);
   const citations = claims.flatMap(a => a.citations);

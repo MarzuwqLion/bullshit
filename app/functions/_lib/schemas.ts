@@ -180,6 +180,9 @@ export const VerificationReportSchema = VerificationOptionsSchema.extend({
   summary: z.string().min(1),
   claim_limit: claimLimitSchema,
   claims: z.array(ClaimVerdictSchema),
+  // Factual statements in the submitted text that no claim was extracted for. While any is
+  // listed, the overall verdict stays below VERIFIED (ADR-008).
+  unchecked_statements: z.array(z.string()).default([]),
   pipeline_metadata: PipelineMetadataSchema,
   processed_at: z.string().min(1),
 });

@@ -54,16 +54,19 @@ describe("benchmark guardrails", () => {
   });
   it("replays assertions about evidence filtering, guardrails, citations and claim coverage", () => {
     const result = evaluate(dataset, settings, run);
-    expect(result.metrics.pass).toEqual({ n: 5, total: 5, rate: 1 });
+    expect(result.metrics.pass).toEqual({ n: 6, total: 6, rate: 1 });
     expect(result.metrics.abstention.n).toBe(2);
     expect(result.metrics.transcription.rate).toBe(1);
-    expect(result.metrics.claim_accuracy).toEqual({ n: 5, total: 5, rate: 1 });
-    expect(result.metrics.stance_accuracy.n).toBe(6);
-    expect(result.metrics.citation_relevance).toEqual({ n: 4, total: 4, rate: 1 });
+    expect(result.metrics.claim_accuracy).toEqual({ n: 6, total: 6, rate: 1 });
+    expect(result.metrics.stance_accuracy.n).toBe(7);
+    expect(result.metrics.citation_relevance).toEqual({ n: 5, total: 5, rate: 1 });
+    // One claim was extracted and verified; the statement beside it was skipped, so the text is not.
+    expect(row("skipped")).toMatchObject({ overall_tier: "MOSTLY_TRUE", overall_score: 79, unchecked: 1 });
+    expect(row("skipped").claims.map(item => item.tier)).toEqual(["VERIFIED"]);
     expect(row("swap").claims[0].citations).toEqual(["https://observatory.example/launch"]);
     expect(result.symmetry.rate).toBe(1);
     expect(result.all_requests.cost.total_usd).toBe(0);
-    expect(result.all_requests.latency.n).toBe(7);
+    expect(result.all_requests.latency.n).toBe(8);
   });
   it("validates the effectiveness set and measures withheld verdicts, source quality and label mismatches", () => {
     const set = select(datasetSchema.parse(load("effectiveness_cases.json")));
@@ -100,7 +103,7 @@ describe("benchmark guardrails", () => {
     expect(grade(swap, mixed)).toMatchObject({ explained: 1, explanationMismatch: 1 });
 
     expect(evaluate(dataset, settings, run).metrics).toMatchObject({
-      wrongly_withheld: { n: 0, total: 3, rate: 0 },
+      wrongly_withheld: { n: 0, total: 4, rate: 0 },
       explanation_mismatch: { n: 0 },
       weak_sources: { n: 0 },
     });
@@ -192,7 +195,7 @@ describe("provider imports, comparisons and limits", () => {
   it("compares only matching workloads and model probabilities on a common subset", () => {
     const base = evaluate(dataset, settings, run);
     const incomplete = evaluate(dataset, settings, { ...run, predictions: run.predictions.slice(1) });
-    expect(incomplete.metrics.pass.total).toBe(5);
+    expect(incomplete.metrics.pass.total).toBe(6);
     expect(incomplete.metrics.outage.n).toBe(1);
     expect(incomplete.metrics.cost.total_usd).toBeNull();
     expect(compare(base, incomplete)).toMatchObject({ request_losses: 1, common_brier_n: 1, common_brier_delta: 0 });

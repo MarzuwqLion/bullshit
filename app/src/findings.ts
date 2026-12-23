@@ -103,7 +103,16 @@ export function breakdown(claims: ClaimVerdict[]) {
   return [...counts].map(([label, count]) => `${count} ${label}`).join(" · ");
 }
 
-export function headline(claims: ClaimVerdict[]) {
+// Factual statements in the submitted text that were never turned into a claim.
+export function unchecked(statements: string[]) {
+  const one = statements.length === 1;
+  return (
+    `We didn’t check ${one ? "one statement" : `${statements.length} statements`} in this text, ` +
+    `so the overall result can’t be “${labels.VERIFIED}”. Check ${one ? "it" : "them"} separately.`
+  );
+}
+
+export function headline(claims: ClaimVerdict[], skipped = 0) {
   const n = claims.length;
   if (!n) return "We didn’t find a factual claim to check.";
   const failed = claims.filter(interrupted).length;
@@ -117,7 +126,8 @@ export function headline(claims: ClaimVerdict[]) {
   if (unknown === n) return "There isn’t enough evidence to draw a conclusion.";
   if (unknown) return `${unknown} of ${n} claims ${unknown === 1 ? "remains" : "remain"} unresolved.`;
   if (claims.some(c => c.tier === "MIXED")) return "The findings are mixed.";
-  return `The evidence supports all ${n} claims${claims.some(c => c.tier === "MOSTLY_TRUE") ? ", with caveats" : ""}.`;
+  const scope = skipped ? `the ${n === 1 ? "claim" : `${n} claims`} we checked` : `all ${n} claims`;
+  return `The evidence supports ${scope}${claims.some(c => c.tier === "MOSTLY_TRUE") ? ", with caveats" : ""}.`;
 }
 
 export function passages(text: string, claims: ClaimVerdict[]) {

@@ -62,6 +62,7 @@ function example(id: string, ...items: ClaimVerdict[]): VerificationReport {
     mode: "standard",
     reference_date: null,
     claims,
+    unchecked_statements: [],
     extracted_text: claims.map(c => c.text).join(" "),
     claim_limit: 8,
     as_of_date: "2026-12-17",

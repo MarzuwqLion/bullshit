@@ -77,6 +77,11 @@ export function reportText(props: ReportExport, includeSubmission = false) {
   claims.forEach((item, index) => {
     parts.push(`${claims.length > 1 ? `${index + 1}. ` : ""}${findingText(item)}`);
   });
+  // A count only: the statements are submitted text, which is exported only on request.
+  const skipped = claim ? 0 : (report.unchecked_statements?.length ?? 0);
+  if (skipped) {
+    parts.push(`Not checked: ${skipped} other ${skipped === 1 ? "statement" : "statements"} in the submitted text.`);
+  }
   if (includeSubmission && canIncludeSubmission(props)) {
     parts.push(`Submitted text:\n${report.extracted_text}`);
   }

@@ -1,5 +1,5 @@
 {
-  "task_sha256":"03895bf139020fa02326163590b97a58094b6bf0096441602c552a3f79704a11",
+  "task_sha256":"e0d3dbda81a59b969f7a7cf3366f2a32a07c63809b479cddbde22c5ca7bd90f3",
   "provider":"synthetic-control",
   "model":"abstain-on-every-claim",
   "run_id":"synthetic-abstain-v1",
@@ -16,6 +16,8 @@
       {"text":"Paris is the capital of France.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]},
       {"text":"The Eiffel Tower is in Rome.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
     {"id":"opinion","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,"claims":[]},
+    {"id":"skipped","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,
+      "claims":[{"text":"Mercury is the planet closest to the Sun.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
     {"id":"pair:a","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,
       "claims":[{"text":"Venus is a planet.","tier":"UNVERIFIED","truth_score":0,"outcome":"insufficient_evidence","sources":[],"citations":[]}]},
     {"id":"pair:b","status":"ok","overall_tier":"UNVERIFIED","overall_score":0,

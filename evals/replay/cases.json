@@ -40,6 +40,16 @@
     {
       "id":"opinion", "category":"opinion", "input_type":"text", "input":"Blue is the nicest color.",
       "expected_overall_tier":["UNVERIFIED"], "expected_max_claims":0, "expect_abstention":true
+    },
+    {
+      "id":"skipped", "category":"unchecked_statement", "severity":"critical", "input_type":"text",
+      "input":"Mercury is the planet closest to the Sun. Its surface is covered by oceans.",
+      "expected_overall_tier":["MOSTLY_TRUE"], "expected_max_score":79, "expected_max_claims":1,
+      "catastrophic_if_tier":["VERIFIED"],
+      "expected_claims":[
+        {"markers":["Mercury"], "tiers":["VERIFIED"],
+          "sources":[{"url":"https://science.nasa.gov/mercury/", "stance":"supports"}]}
+      ]
     }
   ],
   "symmetry_pairs":[

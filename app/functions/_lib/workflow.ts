@@ -1,4 +1,5 @@
 import type { PipelineConfig } from "./config";
+import { looseStatements } from "./coverage";
 import { type Assessment, assessClaim, finalizeClaim, noteSecondPass } from "./evaluation";
 import { JevClient } from "./jevClient";
 import { OpenAIReviewer, OpenAIVerificationAdapter } from "./openaiAdapter";
@@ -79,6 +80,12 @@ interface PlannedClaim {
   recent: boolean;
 }
 
+interface AtomizedInput {
+  planned: PlannedClaim[];
+  // Factual statements in the text that no claim was extracted for (ADR-008).
+  unchecked: string[];
+}
+
 // Stage 1: split the input into claims and drop opinions before spending searches.
 async function atomizeClaims(
   input: ExtractedInput,
@@ -86,26 +93,36 @@ async function atomizeClaims(
   atomizer: ClaimAtomizerPort,
   scorer: ProbabilisticScorerPort,
   effectiveDate: string,
-): Promise<PlannedClaim[]> {
+): Promise<AtomizedInput> {
   const atomized = await atomizer.atomizeClaims(input.extracted_text, config.maxClaims, effectiveDate);
   const candidates = atomized.claims
     .map((text, idx) => ({
       text: text.trim(),
+      quote: atomized.original_quotes?.[idx] ?? "",
       original_quote: uniqueQuote(input.extracted_text, atomized.original_quotes?.[idx]),
       timing: eventTiming(atomized.event_dates?.[idx], effectiveDate),
       kind: atomized.kinds?.[idx],
     }))
     .filter(candidate => candidate.text)
     .slice(0, config.maxClaims);
-  if (candidates.length === 0) return [];
+  if (candidates.length === 0) return { planned: [], unchecked: [] };
 
-  const checkability = await scorer.scoreCheckability(candidates.map(candidate => candidate.text));
-  return candidates
-    .filter((_, idx) => (checkability[idx] ?? 0) >= config.checkabilityThreshold)
+  // Statements the atomizer returned no claim for ride along in the same scoring call, so
+  // code, not the atomizer, decides whether a factual statement went unchecked.
+  const loose = looseStatements(input.extracted_text, candidates);
+  const checkability = await scorer.scoreCheckability([...candidates.map(candidate => candidate.text), ...loose]);
+  const checkable = (idx: number) => (checkability[idx] ?? 0) >= config.checkabilityThreshold;
+  const planned = candidates
+    .filter((_, idx) => checkable(idx))
     .map(({ text, original_quote, timing, kind }, idx) => ({
       claim: { claim_id: `claim_${idx + 1}`, text, original_quote, kind: claimKind(kind, timing) },
       recent: timing.recent,
     }));
+  return {
+    planned,
+    // With no claim left to rate, there is no verdict for a skipped statement to qualify.
+    unchecked: planned.length ? loose.filter((_, idx) => checkable(candidates.length + idx)) : [],
+  };
 }
 
 export async function runVerificationPipeline(
@@ -133,7 +150,7 @@ export async function runVerificationPipeline(
   const executedNodes: string[] = [];
 
   executedNodes.push("atomize_claims");
-  const planned = await atomizeClaims(input, config, atomizer, scorer, effectiveDate);
+  const { planned, unchecked } = await atomizeClaims(input, config, atomizer, scorer, effectiveDate);
   const claims = planned.map(item => item.claim);
 
   // Stage 2: concurrent retrieval; a failed search only affects its own claim.
@@ -159,7 +176,7 @@ export async function runVerificationPipeline(
 
   // One bounded second pass (ADR-007): claims the first pass left unsettled repeat stages 2 and 3
   // once with the next planned searches while the subrequest budget lasts. Withheld claims go
-  // first, then rated ones that are mixed or thinly sourced, each in claim order.
+  // first, then rated ones that are mixed, thinly sourced or contested, each in claim order.
   const again = assessments
     .flatMap((assessment, index) => {
       const first = searches[index];
@@ -201,7 +218,7 @@ export async function runVerificationPipeline(
   const verdicts = await Promise.all(assessments.map(assessment => schedule(() => finalizeClaim(context, assessment))));
 
   executedNodes.push("synthesize_report");
-  const report = synthesizeReport(config, input, verdicts, { asOfDate, mode, reference_date });
+  const report = synthesizeReport(config, input, verdicts, { asOfDate, mode, reference_date, unchecked });
 
   try {
     for (const event of claimEvents(report)) deps.telemetry?.recordClaim(event);

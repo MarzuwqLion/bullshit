@@ -36,6 +36,15 @@
     ]
   },
   "opinion":{"atoms":[{"text":"Blue is the nicest color.","checkability":0.01}]},
+  "skipped":{
+    "atoms":[
+      {"text":"Mercury is the planet closest to the Sun.", "probability":0.95, "sufficiency":0.95,
+        "evidence":[{"url":"https://science.nasa.gov/mercury/","domain":"science.nasa.gov",
+          "title":"Mercury","snippet":"Mercury is the planet closest to the Sun.","stance":"supports"}],
+        "cite":["https://science.nasa.gov/mercury/"]},
+      {"text":"Its surface is covered by oceans.", "skipped":true, "checkability":0.9}
+    ]
+  },
   "pair:a":{"atoms":[{"text":"Venus is a planet.", "probability":0.77, "sufficiency":0.95,
     "evidence":[{"url":"https://space.example/venus","domain":"space.example",
       "title":"Venus","snippet":"Venus is the second planet from the Sun.","stance":"supports"}],

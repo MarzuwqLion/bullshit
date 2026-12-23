@@ -164,6 +164,42 @@ const REFERENCE_DOMAINS: readonly string[] = [
   "si.edu",
   "ons.gov.uk",
   "nhs.uk",
+  // National statistics offices: the record for a country's own population and economic counts
+  "statcan.gc.ca",
+  "abs.gov.au",
+  "stats.govt.nz",
+  "nisra.gov.uk",
+  "nrscotland.gov.uk",
+  "cso.ie",
+  "destatis.de",
+  "insee.fr",
+  "istat.it",
+  "ine.es",
+  "ine.pt",
+  "cbs.nl",
+  "statbel.fgov.be",
+  "bfs.admin.ch",
+  "statistik.at",
+  "scb.se",
+  "ssb.no",
+  "dst.dk",
+  "stat.fi",
+  "statice.is",
+  "hagstova.fo",
+  "stat.gl",
+  "stat.ee",
+  "stat.gov.pl",
+  "czso.cz",
+  "ksh.hu",
+  "stat.go.jp",
+  "kostat.go.kr",
+  "stats.gov.cn",
+  "mospi.gov.in",
+  "singstat.gov.sg",
+  "ibge.gov.br",
+  "inegi.org.mx",
+  "indec.gob.ar",
+  "statssa.gov.za",
   // Official record-keepers for sport, prizes and markets
   "fifa.com",
   "uefa.com",
@@ -260,6 +296,22 @@ const ESTABLISHED_DOMAINS: readonly string[] = [
 // pages and compromised subdomains share it. It earns the established tier, never reference.
 // Covers .gov, .edu, .mil and .int, and country forms such as gov.uk, ac.uk, edu.au and gouv.fr.
 const INSTITUTIONAL = /(^|\.)(gov|edu|mil|int)$|(^|\.)(gov|govt|gouv|gob|edu|ac|mil)\.[a-z]{2}$/;
+// Government namespaces that follow no such pattern. They are named one by one because a
+// general rule such as "go." plus a country code would also match names anyone can register.
+const INSTITUTIONAL_DOMAINS: readonly string[] = [
+  "gc.ca",
+  "canada.ca",
+  "admin.ch",
+  "gv.at",
+  "bund.de",
+  "go.jp",
+  "go.kr",
+  "go.id",
+  "go.th",
+  "go.ke",
+  "gov.scot",
+  "gov.wales",
+];
 
 /** Sent to Tavily as preferred domains, so strong publishers surface without hiding the rest of the web. */
 export const PREFERRED_DOMAINS: readonly string[] = [...REFERENCE_DOMAINS, ...ESTABLISHED_DOMAINS];
@@ -289,6 +341,7 @@ const blocked = new Set(BLOCKED_DOMAINS);
 const low = new Set(LOW_TIER_DOMAINS);
 const reference = new Set(REFERENCE_DOMAINS);
 const established = new Set(ESTABLISHED_DOMAINS);
+const institutional = new Set(INSTITUTIONAL_DOMAINS);
 
 export function normalizeDomain(domain: string): string {
   return domain
@@ -325,7 +378,8 @@ export function sourceTier(domain: string): SourceTier {
   if (!norm) return "unknown";
   if (listed(norm, low)) return "low";
   if (listed(norm, reference)) return "reference";
-  return listed(norm, established) || INSTITUTIONAL.test(norm) ? "established" : "unknown";
+  const official = INSTITUTIONAL.test(norm) || listed(norm, institutional);
+  return listed(norm, established) || official ? "established" : "unknown";
 }
 
 export function publisherKey(hostname: string): string {

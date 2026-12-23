@@ -12,6 +12,8 @@ import {
 import { scoreToTier } from "./verdicts";
 
 const reviewRan = new Set(["agreed", "disagreed", "unavailable"]);
+// The top of MOSTLY_TRUE: a text with a statement nobody checked is never VERIFIED (ADR-008).
+const UNCHECKED_MAX_SCORE = 79;
 
 function metadata(config: PipelineConfig, claims: ClaimVerdict[]): PipelineMetadata {
   return {
@@ -29,7 +31,7 @@ function metadata(config: PipelineConfig, claims: ClaimVerdict[]): PipelineMetad
 
 // Asymmetric truth-sandwich guardrail (ADR-004): true setup claims cannot
 // average away a false one, and unknown claims are not zero votes.
-function overall(config: PipelineConfig, claims: ClaimVerdict[]) {
+function overall(config: PipelineConfig, claims: ClaimVerdict[], unchecked: number) {
   if (claims.length === 0) {
     return {
       score: 0,
@@ -57,13 +59,15 @@ function overall(config: PipelineConfig, claims: ClaimVerdict[]) {
   if (counts.FALSE) score = Math.min(score, 39);
   else if (counts.MISLEADING) score = Math.min(score, 59);
   else if (counts.UNVERIFIED) score = Math.min(score, config.unverifiedMaxScore);
+  if (unchecked) score = Math.min(score, UNCHECKED_MAX_SCORE);
 
   const tier: VerdictTier =
     counts.UNVERIFIED && !counts.FALSE && !counts.MISLEADING ? "UNVERIFIED" : scoreToTier(score);
   const summary =
     `Checked ${claims.length} ${claims.length === 1 ? "claim" : "claims"}: ` +
     `${counts.VERIFIED} verified, ${counts.MOSTLY_TRUE} mostly true, ${counts.MIXED} mixed, ` +
-    `${counts.MISLEADING} misleading, ${counts.FALSE} false, ${counts.UNVERIFIED} unverified.`;
+    `${counts.MISLEADING} misleading, ${counts.FALSE} false, ${counts.UNVERIFIED} unverified.` +
+    (unchecked ? ` ${unchecked} other ${unchecked === 1 ? "statement was" : "statements were"} not checked.` : "");
   return { score, tier, summary };
 }
 
@@ -71,9 +75,10 @@ export function synthesizeReport(
   config: PipelineConfig,
   input: ExtractedInput,
   claims: ClaimVerdict[],
-  run: { asOfDate: string; mode: InvestigationMode; reference_date: string | null },
+  run: { asOfDate: string; mode: InvestigationMode; reference_date: string | null; unchecked?: string[] },
 ): VerificationReport {
-  const { score, tier, summary } = overall(config, claims);
+  const unchecked = run.unchecked ?? [];
+  const { score, tier, summary } = overall(config, claims, unchecked.length);
   return VerificationReportSchema.parse({
     report_id: crypto.randomUUID(),
     input_type: input.input_type,
@@ -86,6 +91,7 @@ export function synthesizeReport(
     summary,
     claim_limit: config.maxClaims,
     claims,
+    unchecked_statements: unchecked,
     pipeline_metadata: metadata(config, claims),
     processed_at: new Date().toISOString(),
   });

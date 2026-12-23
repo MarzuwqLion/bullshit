@@ -186,10 +186,18 @@ export async function assessClaim(
       "Sourcing: no reference source and fewer than two established publishers directly contradict this claim. Read the sources before relying on the rating.",
     );
   }
+  // Trusted sources disagree when each direction is corroborated on its own. The rating stands,
+  // with a note, but the claim asks for the second pass first (ADR-008).
+  const contested = hasCorroboration(sources, "supports") && hasCorroboration(sources, "refutes");
+  if (contested) {
+    investigation.signals.push(
+      "Sourcing: trusted sources point both ways on this claim. Read both sides before relying on the rating.",
+    );
+  }
   return {
     resolved: true,
     // An undecided score also asks to look again: more evidence often settles it.
-    retry: thin || scoreToTier(truthScore) === "MIXED",
+    retry: thin || contested || scoreToTier(truthScore) === "MIXED",
     claim,
     investigation,
     sources,

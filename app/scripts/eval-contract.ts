@@ -184,6 +184,8 @@ export const prediction = z.discriminatedUnion("status", [
       overall_tier: VerdictTierSchema,
       overall_score: score,
       claims: z.array(claim),
+      // Factual statements the system reported as not checked. Other systems leave it out.
+      unchecked: count.optional(),
       transcript: text.optional(),
     })
     .strict(),

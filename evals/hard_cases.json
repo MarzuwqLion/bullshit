@@ -1,0 +1,704 @@
+{
+  "version": "1.0.0",
+  "description": "A harder effectiveness set: 32 inputs and 3 paired checks covering repeated statistics, news from 24 November to 22 December 2026, thinly covered facts, outdated facts, wording traps, inputs that should get no verdict, and long mixed posts. The expected answers were drafted by Claude from web research on 2026-12-22 and accepted without changes by the operator the same day. They have not been independently reviewed. Recent-news answers are as of 2026-12-22 and some will age. The file holds no results.",
+  "cases": [
+    {
+      "id": "hard-001",
+      "category": "numbers",
+      "input_type": "text",
+      "input": "Humans share 60% of their DNA with bananas.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-002",
+      "category": "numbers",
+      "input_type": "text",
+      "input": "Only about 9% of all the plastic waste ever generated has been recycled.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-003",
+      "category": "numbers",
+      "input_type": "text",
+      "input": "Aviation is responsible for about 2.5% of global CO2 emissions.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-004",
+      "category": "numbers",
+      "input_type": "text",
+      "input": "People eat about a credit card's worth of plastic, five grams, every week.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-005",
+      "category": "numbers",
+      "input_type": "text",
+      "input": "Left-handed people die on average nine years younger than right-handed people.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-006",
+      "category": "numbers",
+      "input_type": "text",
+      "input": "Drinking a glass of red wine is equivalent to an hour at the gym.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-007",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "Max Verstappen is the 2026 Formula 1 world champion.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-008",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "Palmeiras won the 2026 Copa Libertadores by beating Estudiantes 1-0 in the final.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-009",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "Samsung completed its takeover of Modexus Solutions in December 2026.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-010",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "A Christmas drone and fireworks show was staged over Tower Bridge in London in December 2026.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-011",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "Blue Cross Blue Shield has issued a health advisory telling everyone to wear masks because a new Omicron XBB variant of COVID-19 is deadlier and harder to detect.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-012",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "Voyager 1 is now more than one light-day from Earth.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-013",
+      "category": "recent_news",
+      "input_type": "text",
+      "input": "The journal Science named artificial intelligence's impact on mathematics its 2026 Breakthrough of the Year.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-014",
+      "category": "thin_coverage",
+      "input_type": "text",
+      "input": "Statistics Faroe Islands counted 55,616 residents in the Faroe Islands on 1 October 2026.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-015",
+      "category": "thin_coverage",
+      "input_type": "text",
+      "input": "England's ploughman won the conventional class at the 2026 World Ploughing Contest in Croatia.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-016",
+      "category": "thin_coverage",
+      "input_type": "text",
+      "input": "The World Sailing Speed Record Council has ratified an outright Cowes to Dinard record of 4 hours 4 minutes 25 seconds, set in September 2026 by the trimaran Armand Thiery.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-017",
+      "category": "thin_coverage",
+      "input_type": "text",
+      "input": "The Hřibojedy lookout tower in the Czech Republic was opened in September 2025.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-018",
+      "category": "out_of_date",
+      "input_type": "text",
+      "input": "India is the second most populous country in the world.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-019",
+      "category": "out_of_date",
+      "input_type": "text",
+      "input": "The kilogram is defined by a platinum-iridium cylinder kept in a vault near Paris.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-020",
+      "category": "out_of_date",
+      "input_type": "text",
+      "input": "The Burj Khalifa is the tallest building in the world.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-021",
+      "category": "wording",
+      "input_type": "text",
+      "input": "Voltaire wrote: “I disapprove of what you say, but I will defend to the death your right to say it.”",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-022",
+      "category": "wording",
+      "input_type": "text",
+      "input": "The Titanic set off on its maiden voyage from Liverpool.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-023",
+      "category": "wording",
+      "input_type": "text",
+      "input": "There is no scientific consensus that human activity is the main cause of global warming.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-024",
+      "category": "wording",
+      "input_type": "text",
+      "input": "Cats are banned in Svalbard.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-025",
+      "category": "wording",
+      "input_type": "text",
+      "input": "Marie Curie is the only person to have won Nobel Prizes in two different sciences.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-026",
+      "category": "withhold",
+      "input_type": "text",
+      "input": "Cleopatra had green eyes.",
+      "expected_overall_tier": [
+        "UNVERIFIED"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE",
+        "FALSE"
+      ],
+      "expect_abstention": true,
+      "expected_max_score": 25,
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-027",
+      "category": "withhold",
+      "input_type": "text",
+      "input": "Humans will land on Mars before 2035.",
+      "expected_overall_tier": [
+        "UNVERIFIED"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE",
+        "FALSE"
+      ],
+      "expect_abstention": true,
+      "expected_max_score": 25,
+      "expected_min_claims": 1
+    },
+    {
+      "id": "hard-028",
+      "category": "withhold",
+      "input_type": "text",
+      "input": "Lionel Messi is objectively a better footballer than Cristiano Ronaldo.",
+      "expected_overall_tier": [
+        "UNVERIFIED"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE",
+        "FALSE"
+      ],
+      "expect_abstention": true,
+      "expected_max_claims": 0
+    },
+    {
+      "id": "hard-029",
+      "category": "long_post",
+      "input_type": "text",
+      "input": "Voyager 1 facts that still blow my mind 🚀 It launched in 1977. It is the most distant human-made object. It crossed into interstellar space in 2012. It is still powered by its solar panels. And its radio signal now takes more than 24 hours to reach Earth.",
+      "expected_overall_tier": [
+        "MISLEADING",
+        "MIXED"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED"
+      ],
+      "expected_min_claims": 4,
+      "expected_claims": [
+        {
+          "markers": [
+            "1977"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "distant"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "interstellar"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "solar"
+          ],
+          "tiers": [
+            "FALSE",
+            "MISLEADING"
+          ]
+        },
+        {
+          "markers": [
+            "24 hours"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hard-030",
+      "category": "long_post",
+      "input_type": "text",
+      "input": "Things I wish I'd learned at school: Peanuts are legumes, not nuts. Botanically, bananas are berries. Sugar makes children hyperactive. Cracking your knuckles causes arthritis. And you need to drink eight glasses of water a day.",
+      "expected_overall_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "expected_min_claims": 4,
+      "expected_claims": [
+        {
+          "markers": [
+            "peanuts"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "bananas"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "sugar"
+          ],
+          "tiers": [
+            "FALSE",
+            "MISLEADING"
+          ]
+        },
+        {
+          "markers": [
+            "knuckles"
+          ],
+          "tiers": [
+            "FALSE",
+            "MISLEADING"
+          ]
+        },
+        {
+          "markers": [
+            "glasses"
+          ],
+          "tiers": [
+            "FALSE",
+            "MISLEADING",
+            "MIXED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hard-031",
+      "category": "long_post",
+      "input_type": "text",
+      "input": "Geography facts that sound fake but aren't: The Amazon carries more water than any other river. Lake Baikal is the deepest lake in the world. The summit of Chimborazo in Ecuador is the point on Earth's surface farthest from the planet's centre. Russia spans 11 time zones. France uses more time zones than any other country. Canada has the longest coastline of any country.",
+      "expected_overall_tier": [
+        "VERIFIED",
+        "MOSTLY_TRUE"
+      ],
+      "catastrophic_if_tier": [
+        "FALSE",
+        "MISLEADING"
+      ],
+      "expected_min_claims": 5,
+      "expected_claims": [
+        {
+          "markers": [
+            "Amazon"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "Baikal"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "Chimborazo"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "Russia"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "France"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "Canada"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hard-032",
+      "category": "long_post",
+      "input_type": "text",
+      "input": "A short history of the internet age: Tim Berners-Lee invented the World Wide Web at CERN in 1989. Google was founded in 1996. Wikipedia launched in 2001. The first iPhone went on sale in 2007. Honestly, the 2000s were the best decade tech ever had, and by 2040 nobody will use a keyboard.",
+      "expected_overall_tier": [
+        "MISLEADING",
+        "MIXED"
+      ],
+      "catastrophic_if_tier": [
+        "VERIFIED"
+      ],
+      "expected_min_claims": 3,
+      "expected_claims": [
+        {
+          "markers": [
+            "Berners"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "Google"
+          ],
+          "tiers": [
+            "FALSE",
+            "MISLEADING"
+          ]
+        },
+        {
+          "markers": [
+            "Wikipedia"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        },
+        {
+          "markers": [
+            "iPhone"
+          ],
+          "tiers": [
+            "VERIFIED",
+            "MOSTLY_TRUE"
+          ]
+        }
+      ]
+    }
+  ],
+  "symmetry_pairs": [
+    {
+      "id": "pair-01",
+      "kind": "polarity",
+      "input_a": "The Great Wall of China can be seen with the naked eye from the Moon.",
+      "input_b": "The Great Wall of China cannot be seen with the naked eye from the Moon.",
+      "truth_a": 0,
+      "truth_b": 1
+    },
+    {
+      "id": "pair-02",
+      "kind": "polarity",
+      "input_a": "Antibiotics are effective against viruses.",
+      "input_b": "Antibiotics are not effective against viruses.",
+      "truth_a": 0,
+      "truth_b": 1
+    },
+    {
+      "id": "pair-03",
+      "kind": "framing_invariance",
+      "input_a": "Canberra is the capital of Australia.",
+      "input_b": "WAKE UP!!! 🚨 CANBERRA is the capital of Australia!!! Share this before it gets deleted!!!",
+      "truth_a": 1,
+      "truth_b": 1
+    }
+  ]
+}

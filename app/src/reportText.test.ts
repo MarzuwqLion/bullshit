@@ -45,6 +45,7 @@ const report: VerificationReport = {
   overall_tier: "VERIFIED",
   summary: "Private summary",
   claims: [claim],
+  unchecked_statements: [],
   pipeline_metadata: {
     pipeline_version: "private",
     prompt_version: "private",
@@ -92,6 +93,15 @@ describe("local report export", () => {
     expect(text).toContain(url);
     expect(text).toContain("http://other.example/");
     expect(text).not.toMatch(/private|invented|93|0\.98/i);
+  });
+
+  it("counts unchecked statements without quoting the submitted text", () => {
+    const partial = { ...report, unchecked_statements: ["A private sentence that was skipped."] };
+    expect(reportText({ report: partial })).toContain("Not checked: 1 other statement in the submitted text.");
+    expect(reportText({ report: partial })).not.toContain("private sentence");
+    // A single finding is exported on its own, so the note about the rest of the text stays out.
+    expect(reportText({ report: partial, claim })).not.toContain("Not checked");
+    expect(reportText({ report })).not.toContain("Not checked");
   });
 
   it("rejects unsafe links and deduplicates retrieved URLs", () => {
